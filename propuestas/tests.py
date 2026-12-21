@@ -139,6 +139,7 @@ class AIProposalEngineTests(TestCase):
         self.assertIn('spreadsheetml.sheet', excel_resp['Content-Type'])
         self.assertGreater(len(excel_resp.content), 2000)
 
+    @override_settings(DEBUG=True)
     def test_slack_url_verification_challenge(self):
         from unittest.mock import patch
         with patch.dict('os.environ', {'SLACK_SIGNING_SECRET': ''}):
@@ -150,6 +151,7 @@ class AIProposalEngineTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.json(), {'challenge': 'abc123'})
 
+    @override_settings(DEBUG=True)
     def test_slack_slash_command_properto(self):
         from unittest.mock import patch
         with patch.dict('os.environ', {'SLACK_SIGNING_SECRET': ''}):
@@ -161,3 +163,46 @@ class AIProposalEngineTests(TestCase):
         body = resp.json()
         self.assertEqual(body['response_type'], 'ephemeral')
         self.assertIn('/admin-panel/nueva-ia/?proyecto=Casa+El+Retiro', body['text'])
+
+    @override_settings(DEBUG=False)
+    def test_slack_webhooks_rechazan_sin_secret_o_firma_invalida_en_produccion(self):
+        import hashlib
+        import hmac
+        import time
+        from unittest.mock import patch
+
+        # 1. En producción (DEBUG=False), si falta SLACK_SIGNING_SECRET debe rechazar con 403
+        with patch.dict('os.environ', {'SLACK_SIGNING_SECRET': ''}):
+            for url_name in ('propuestas:slack_events', 'propuestas:slack_interactions', 'propuestas:slack_command'):
+                resp = self.client.post(reverse(url_name), data={})
+                self.assertEqual(resp.status_code, 403)
+
+        # 2. Con SLACK_SIGNING_SECRET configurado, firma inválida -> 403; firma válida -> 200
+        secret = 'test_slack_secret_123'
+        payload = json.dumps({'type': 'url_verification', 'challenge': 'ok_firmado'})
+        ts = str(int(time.time()))
+        sig = 'v0=' + hmac.new(
+            secret.encode('utf-8'),
+            f'v0:{ts}:{payload}'.encode('utf-8'),
+            hashlib.sha256,
+        ).hexdigest()
+
+        with patch.dict('os.environ', {'SLACK_SIGNING_SECRET': secret}):
+            bad_resp = self.client.post(
+                reverse('propuestas:slack_events'),
+                data=payload,
+                content_type='application/json',
+                HTTP_X_SLACK_REQUEST_TIMESTAMP=ts,
+                HTTP_X_SLACK_SIGNATURE='v0=firma_falsa',
+            )
+            self.assertEqual(bad_resp.status_code, 403)
+
+            ok_resp = self.client.post(
+                reverse('propuestas:slack_events'),
+                data=payload,
+                content_type='application/json',
+                HTTP_X_SLACK_REQUEST_TIMESTAMP=ts,
+                HTTP_X_SLACK_SIGNATURE=sig,
+            )
+            self.assertEqual(ok_resp.status_code, 200)
+            self.assertEqual(ok_resp.json(), {'challenge': 'ok_firmado'})

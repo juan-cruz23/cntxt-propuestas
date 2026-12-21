@@ -5,6 +5,7 @@ import os
 import time
 
 import requests
+from django.conf import settings
 
 from propuestas.models import SolicitudPropuestaIA
 
@@ -15,7 +16,10 @@ def verificar_firma_slack(request) -> bool:
     """Valida X-Slack-Signature usando SLACK_SIGNING_SECRET."""
     signing_secret = os.getenv('SLACK_SIGNING_SECRET', '').strip()
     if not signing_secret:
-        return True  # Permite pruebas locales si aún no está configurado
+        if getattr(settings, 'DEBUG', False):
+            return True  # Permite pruebas locales solo en modo DEBUG
+        logger.error('SLACK_SIGNING_SECRET no configurado en producción; rechazando webhook.')
+        return False
 
     timestamp = request.META.get('HTTP_X_SLACK_REQUEST_TIMESTAMP', '')
     signature = request.META.get('HTTP_X_SLACK_SIGNATURE', '')
