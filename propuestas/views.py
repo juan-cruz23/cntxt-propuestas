@@ -252,6 +252,7 @@ def admin_duplicar(request, pk):
         nueva.firma_cntxt_nombre = original.firma_cntxt_nombre
         nueva.firma_cntxt_cargo = original.firma_cntxt_cargo
         nueva.firma_cntxt_imagen = original.firma_cntxt_imagen
+        nueva.firmas_adicionales = list(original.firmas_adicionales or [])
         nueva.estado = 'borrador'
         nueva.incluye_casa_diseno = original.incluye_casa_diseno
         nueva.incluye_partners = original.incluye_partners
@@ -373,7 +374,37 @@ def admin_guardar_firmas(request, pk):
         img = data.get('firma_cntxt_imagen', '').strip()
         if not img or img.startswith('data:image/'):
             propuesta.firma_cntxt_imagen = img
-    propuesta.save(update_fields=['firma_cntxt_nombre', 'firma_cntxt_cargo', 'firma_cntxt_imagen', 'updated_at'])
+    if 'firmas_adicionales_json' in data:
+        try:
+            raw_list = json.loads(data.get('firmas_adicionales_json') or '[]')
+            if isinstance(raw_list, list):
+                cleaned = []
+                for item in raw_list[:10]:
+                    if not isinstance(item, dict):
+                        continue
+                    parte = item.get('parte', 'cntxt')
+                    if parte not in ('cntxt', 'cliente'):
+                        parte = 'cntxt'
+                    img_extra = (item.get('firma_imagen') or '').strip()
+                    if img_extra and not img_extra.startswith('data:image/'):
+                        img_extra = ''
+                    nom = (item.get('nombre') or '').strip()[:200]
+                    if not nom and not img_extra:
+                        continue
+                    cleaned.append({
+                        'parte': parte,
+                        'nombre': nom,
+                        'cargo': (item.get('cargo') or '').strip()[:200],
+                        'numero_identificacion': (item.get('numero_identificacion') or '').strip()[:100],
+                        'empresa': (item.get('empresa') or '').strip()[:200],
+                        'firma_imagen': img_extra,
+                    })
+                propuesta.firmas_adicionales = cleaned
+        except Exception:
+            pass
+    propuesta.save(update_fields=[
+        'firma_cntxt_nombre', 'firma_cntxt_cargo', 'firma_cntxt_imagen', 'firmas_adicionales', 'updated_at'
+    ])
 
     cli_nombre = data.get('firma_cliente_nombre', '').strip()
     cli_cargo = data.get('firma_cliente_cargo', '').strip()[:200]

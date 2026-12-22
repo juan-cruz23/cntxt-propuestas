@@ -244,6 +244,13 @@
                 </div>
             </div>
         </div>
+        <div id="extraSigsEditorWrap" style="margin-top:16px; border-top:1px solid var(--border); padding-top:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <span class="tag">Firmas adicionales (otros representantes de CNTXT o co-firmantes del cliente)</span>
+                <button type="button" class="sig-mini-btn" onclick="addExtraSigRow()">+ Agregar otra firma</button>
+            </div>
+            <div id="extraSigsList" style="display:grid; grid-template-columns:1fr 1fr; gap:14px;"></div>
+        </div>
         <div style="display:flex; gap:10px; margin-top:16px;">
             <button type="button" class="print-btn" onclick="saveFirmasToServer()">💾 Guardar Firmas y Actualizar PDF</button>
             <button type="button" class="theme-btn" onclick="toggleSigEditor()">Cerrar panel</button>
@@ -377,11 +384,29 @@
                 {% endif %}
             </div>
         </div>
+        {% for extra in propuesta.firmas_adicionales %}
+        <div class="sig-box">
+            <div class="tag">{% if extra.parte == 'cliente' %}Por el Cliente · Co-firmante{% else %}Por CNTXT · Co-firmante{% endif %}</div>
+            <div class="sig-img-wrap">
+                {% if extra.firma_imagen %}
+                <img src="{{ extra.firma_imagen }}" alt="Firma {{ extra.nombre }}" class="invert-on-dark">
+                {% endif %}
+            </div>
+            <div class="sig-line">
+                <div class="sig-name">{{ extra.nombre|default:'_______________________' }}</div>
+                {% if extra.cargo %}<div class="sig-sub"><strong>Cargo:</strong> {{ extra.cargo }}</div>{% endif %}
+                {% if extra.numero_identificacion %}<div class="sig-sub"><strong>No. Identificación:</strong> {{ extra.numero_identificacion }}</div>{% endif %}
+                {% if extra.empresa %}<div class="sig-sub"><strong>Empresa:</strong> {{ extra.empresa }}</div>{% endif %}
+                <div class="sig-sub">Fecha: {{ propuesta.fecha_presentacion }}</div>
+            </div>
+        </div>
+        {% endfor %}
     </div>
 
     <div class="meta footer-note">
         CNTXT · Casa de Diseño en Medellín — Colombia · Versión web interactiva: {{ public_url }}
     </div>
+    {{ propuesta.firmas_adicionales|json_script:"extra-sigs-data" }}
 
     <script>
     function syncPrintThemeBtn() {
@@ -504,6 +529,7 @@
             form.append('firma_cliente_paquete_id', clPkg);
             form.append('firma_cliente_imagen', sigState.cliente);
         }
+        form.append('firmas_adicionales_json', JSON.stringify(collectExtraSigs()));
 
         if (status) status.textContent = 'Guardando firmas...';
         try {
@@ -525,6 +551,122 @@
 
     initSigPad('canvasCntxt', 'cntxt');
     initSigPad('canvasCliente', 'cliente');
+
+    const extraSigsData = JSON.parse((document.getElementById('extra-sigs-data') || {}).textContent || '[]');
+    let extraCounter = 0;
+    const extraImgMap = {};
+
+    function addExtraSigRow(initial) {
+        const idx = extraCounter++;
+        const item = initial || { parte: 'cntxt', nombre: '', cargo: '', numero_identificacion: '', empresa: '', firma_imagen: '' };
+        extraImgMap[idx] = item.firma_imagen || '';
+        const wrap = document.getElementById('extraSigsList');
+        if (!wrap) return;
+        const div = document.createElement('div');
+        div.className = 'sig-field';
+        div.dataset.extraIdx = idx;
+        div.style.cssText = 'border:1px solid var(--border); border-radius:8px; padding:12px; background:var(--bg);';
+        div.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <select class="extra-parte" style="padding:5px 8px; border-radius:6px; border:1px solid var(--border); background:var(--surface); color:var(--heading); font-size:12px;">
+                    <option value="cntxt" ${item.parte === 'cntxt' ? 'selected' : ''}>Por CNTXT (Co-firmante)</option>
+                    <option value="cliente" ${item.parte === 'cliente' ? 'selected' : ''}>Por el Cliente (Co-firmante)</option>
+                </select>
+                <button type="button" class="sig-mini-btn" style="color:#f87171;" onclick="this.closest('[data-extra-idx]').remove()">Eliminar</button>
+            </div>
+            <label>Nombre completo</label>
+            <input type="text" class="extra-nombre" value="${(item.nombre || '').replace(/"/g, '&quot;')}" placeholder="Nombre de quien firma">
+            <label>Cargo</label>
+            <input type="text" class="extra-cargo" value="${(item.cargo || '').replace(/"/g, '&quot;')}" placeholder="Ej: Socio / Director / Co-propietario">
+            <label>No. Identificación (Opcional)</label>
+            <input type="text" class="extra-id" value="${(item.numero_identificacion || '').replace(/"/g, '&quot;')}" placeholder="CC / NIT">
+            <label>Empresa (Opcional)</label>
+            <input type="text" class="extra-empresa" value="${(item.empresa || '').replace(/"/g, '&quot;')}" placeholder="CNTXT o Empresa">
+            <label>Firma (dibujar o subir imagen)</label>
+            <canvas id="extraCanvas_${idx}" class="sig-canvas" width="340" height="96"></canvas>
+            <div class="sig-actions">
+                <button type="button" class="sig-mini-btn" onclick="clearExtraPad(${idx})">Limpiar</button>
+                <label class="sig-mini-btn" style="margin:0; text-transform:none; letter-spacing:0;">
+                    📁 Subir imagen
+                    <input type="file" accept="image/*" style="display:none;" onchange="uploadExtraSigFile(event, ${idx})">
+                </label>
+            </div>
+        `;
+        wrap.appendChild(div);
+        initExtraCanvas(idx);
+    }
+
+    function initExtraCanvas(idx) {
+        const canvas = document.getElementById(`extraCanvas_${idx}`);
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        ctx.strokeStyle = '#111111';
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        if (extraImgMap[idx]) {
+            const img = new Image();
+            img.onload = () => ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            img.src = extraImgMap[idx];
+        }
+        let drawing = false;
+        const getPos = (e) => {
+            const r = canvas.getBoundingClientRect();
+            const t = e.touches ? e.touches[0] : e;
+            return { x: (t.clientX - r.left) * (canvas.width / r.width), y: (t.clientY - r.top) * (canvas.height / r.height) };
+        };
+        const start = (e) => { e.preventDefault(); drawing = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); };
+        const move = (e) => { if (!drawing) return; e.preventDefault(); const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); extraImgMap[idx] = canvas.toDataURL('image/png'); };
+        const end = () => { drawing = false; };
+        canvas.addEventListener('mousedown', start);
+        canvas.addEventListener('mousemove', move);
+        window.addEventListener('mouseup', end);
+        canvas.addEventListener('touchstart', start, { passive: false });
+        canvas.addEventListener('touchmove', move, { passive: false });
+        window.addEventListener('touchend', end);
+    }
+
+    function clearExtraPad(idx) {
+        const canvas = document.getElementById(`extraCanvas_${idx}`);
+        if (canvas) canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+        extraImgMap[idx] = '';
+    }
+
+    function uploadExtraSigFile(ev, idx) {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+            extraImgMap[idx] = reader.result;
+            const canvas = document.getElementById(`extraCanvas_${idx}`);
+            if (canvas) {
+                const ctx = canvas.getContext('2d');
+                const img = new Image();
+                img.onload = () => { ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(img, 0, 0, canvas.width, canvas.height); };
+                img.src = reader.result;
+            }
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function collectExtraSigs() {
+        const rows = document.querySelectorAll('#extraSigsList [data-extra-idx]');
+        const out = [];
+        rows.forEach((row) => {
+            const idx = row.dataset.extraIdx;
+            out.push({
+                parte: row.querySelector('.extra-parte')?.value || 'cntxt',
+                nombre: (row.querySelector('.extra-nombre')?.value || '').trim(),
+                cargo: (row.querySelector('.extra-cargo')?.value || '').trim(),
+                numero_identificacion: (row.querySelector('.extra-id')?.value || '').trim(),
+                empresa: (row.querySelector('.extra-empresa')?.value || '').trim(),
+                firma_imagen: extraImgMap[idx] || '',
+            });
+        });
+        return out;
+    }
+
+    (extraSigsData || []).forEach(item => addExtraSigRow(item));
     </script>
 </body>
 </html>

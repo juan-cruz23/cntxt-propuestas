@@ -256,13 +256,23 @@ class AIProposalEngineTests(TestCase):
         pkg_ese = Paquete.objects.create(propuesta=prop, tipo='casa_diseno', nombre='Acceso Esencial', precio_regular=15000000, moneda='COP', orden=3)
         fake_png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
 
-        # 1. Guardar firma de CNTXT desde el panel de impresión
+        # 1. Guardar firma de CNTXT + una firma adicional (co-firmante CNTXT) desde el panel de impresión
         save_resp = self.client.post(
             reverse('propuestas:admin_guardar_firmas', args=[prop.pk]),
             data={
                 'firma_cntxt_nombre': 'Simón Restrepo',
                 'firma_cntxt_cargo': 'Director · CNTXT',
                 'firma_cntxt_imagen': fake_png,
+                'firmas_adicionales_json': json.dumps([
+                    {
+                        'parte': 'cntxt',
+                        'nombre': 'Juan Cruz',
+                        'cargo': 'Socio Director · CNTXT',
+                        'numero_identificacion': '987654321',
+                        'empresa': 'CNTXT',
+                        'firma_imagen': fake_png,
+                    }
+                ]),
             },
         )
         self.assertEqual(save_resp.status_code, 200)
@@ -290,6 +300,7 @@ class AIProposalEngineTests(TestCase):
         self.assertEqual(pdf_resp.status_code, 200)
         self.assertContains(pdf_resp, 'PROPUESTA APROBADA')
         self.assertContains(pdf_resp, 'Simón Restrepo')
+        self.assertContains(pdf_resp, 'Juan Cruz')
         self.assertContains(pdf_resp, 'Laura Méndez')
         self.assertContains(pdf_resp, '1037654321')
         self.assertContains(pdf_resp, 'Gerente General')

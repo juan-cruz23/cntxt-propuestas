@@ -39,6 +39,8 @@ class Propuesta(models.Model):
     firma_cntxt_nombre = models.CharField(max_length=200, blank=True, default='')
     firma_cntxt_cargo = models.CharField(max_length=200, blank=True, default='')
     firma_cntxt_imagen = models.TextField(blank=True, default='')
+    # Firmas adicionales (ej: segundo firmante CNTXT o co-propietarios del cliente)
+    firmas_adicionales = models.JSONField(default=list, blank=True)
 
     # Tipos de propuesta: Casa de Diseño (formato actual) y/o Partners
     # (acompañamiento continuo). Una propuesta puede incluir uno o ambos.
