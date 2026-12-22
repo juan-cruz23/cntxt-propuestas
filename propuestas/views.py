@@ -74,6 +74,8 @@ def _guardar_propuesta(request, propuesta=None):
         propuesta.requisitos_texto = data.get('requisitos_texto', '')
         propuesta.consideraciones_texto = data.get('consideraciones_texto', '')
         propuesta.color_acento = data.get('color_acento', '#C8A96E')
+        tema = data.get('tema_visual', 'dark')
+        propuesta.tema_visual = tema if tema in ('dark', 'light') else 'dark'
         propuesta.estado = data.get('estado', 'borrador')
         propuesta.incluye_casa_diseno = 'incluye_casa_diseno' in data
         propuesta.incluye_partners = 'incluye_partners' in data
@@ -241,6 +243,7 @@ def admin_duplicar(request, pk):
         nueva.requisitos_texto = original.requisitos_texto
         nueva.consideraciones_texto = original.consideraciones_texto
         nueva.color_acento = original.color_acento
+        nueva.tema_visual = original.tema_visual
         nueva.estado = 'borrador'
         nueva.incluye_casa_diseno = original.incluye_casa_diseno
         nueva.incluye_partners = original.incluye_partners
@@ -373,10 +376,13 @@ def propuesta_casa_diseno(request, slug):
             'es_destacado': pkg.es_destacado,
             'entregables': list(pkg.entregables.values('categoria', 'descripcion')),
         })
+    tema_q = request.GET.get('tema', '').strip().lower()
+    tema_inicial = tema_q if tema_q in ('dark', 'light') else (propuesta.tema_visual or 'dark')
     context = {
         'propuesta': propuesta,
         'paquetes': propuesta.paquetes_casa_diseno,
         'aceptacion': aceptacion,
+        'tema_inicial': tema_inicial,
         'paquetes_json': json.dumps(paquetes_data),
         'formas_pago_json': json.dumps(list(propuesta.formas_pago.values('concepto', 'porcentaje', 'fecha_pago'))),
     }
@@ -390,11 +396,14 @@ def propuesta_partners(request, slug):
     aceptacion = propuesta.aceptaciones.filter(tipo='partners').first()
     paquete = propuesta.paquete_partners
 
+    tema_q = request.GET.get('tema', '').strip().lower()
+    tema_inicial = tema_q if tema_q in ('dark', 'light') else (propuesta.tema_visual or 'dark')
     context = {
         'propuesta': propuesta,
         'aceptacion': aceptacion,
         'paquete': paquete,
         'pasos': propuesta.partners_pasos.all(),
+        'tema_inicial': tema_inicial,
     }
     return render(request, 'public/propuesta_partners.html', context)
 

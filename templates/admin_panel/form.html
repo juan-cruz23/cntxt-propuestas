@@ -65,6 +65,14 @@
                     </div>
                 </div>
                 <div>
+                    <label class="block text-sm text-cntxt-muted mb-2">Tema Visual (Web / PDF)</label>
+                    <select name="tema_visual"
+                        class="w-full bg-cntxt-dark border border-cntxt-border rounded-lg px-4 py-3 text-cntxt-text focus:border-cntxt-gold focus:outline-none transition">
+                        <option value="dark" {% if propuesta.tema_visual == 'dark' or not propuesta %}selected{% endif %}>🌙 Oscuro (Dark — Web Premium)</option>
+                        <option value="light" {% if propuesta.tema_visual == 'light' %}selected{% endif %}>☀️ Claro (Light — Ideal PDF / Impresión)</option>
+                    </select>
+                </div>
+                <div>
                     <label class="block text-sm text-cntxt-muted mb-2">Fecha de Presentación *</label>
                     <input type="date" name="fecha_presentacion" required
                         value="{{ propuesta.fecha_presentacion|date:'Y-m-d'|default:'' }}"

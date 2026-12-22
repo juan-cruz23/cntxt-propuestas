@@ -643,9 +643,133 @@
         .rich-content ul, .rich-content ol { margin: 10px 0 18px 22px; padding-left: 4px; }
         .rich-content li { margin-bottom: 8px; line-height: 1.7; }
         .rich-content strong { color: #ffffff; font-weight: 600; }
+
+        /* TEMA LIGHT (MODO CLARO / IMPRESIÓN PDF) */
+        body[data-theme="light"] {
+            --dark: #faf9f6;
+            --card: #ffffff;
+            --card-hover: #f4f1ea;
+            --border: #e5dfd3;
+            --text: #1c1c1e;
+            --muted: #646469;
+        }
+        body[data-theme="light"] .noise,
+        body[data-theme="light"] .cursor-glow { display: none !important; }
+        body[data-theme="light"] #siteHeader {
+            background: rgba(255, 255, 255, 0.88) !important;
+            border-bottom-color: var(--border) !important;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06) !important;
+        }
+        body[data-theme="light"] #siteHeader img[alt="CNTXT"] {
+            filter: invert(1) brightness(0.15);
+        }
+        body[data-theme="light"] #siteHeader span { color: var(--text) !important; }
+        body[data-theme="light"] .rich-content strong { color: #111111; }
+        body[data-theme="light"] .pkg-deliverable,
+        body[data-theme="light"] .gantt-row { border-bottom-color: rgba(0, 0, 0, 0.08); }
+        body[data-theme="light"] .gantt-bar-wrap { background: rgba(0, 0, 0, 0.05); }
+        body[data-theme="light"] .gantt-grid-line { background: rgba(0, 0, 0, 0.06); }
+        body[data-theme="light"] .gantt-tooltip {
+            background: #ffffff;
+            color: var(--text);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+        }
+        body[data-theme="light"] .pkg-card.featured {
+            background: linear-gradient(180deg, rgba(200,169,110,0.12) 0%, #ffffff 42%);
+        }
+        body[data-theme="light"] .pkg-card.featured::after { color: #ffffff; }
+        body[data-theme="light"] .mobile-pill-nav {
+            background: rgba(255, 255, 255, 0.92) !important;
+            border-color: var(--border) !important;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1) !important;
+        }
+        body[data-theme="light"] .pill-item { color: var(--muted); }
+        body[data-theme="light"] .pill-item.active,
+        body[data-theme="light"] .pill-item:hover { color: #111111; }
+        body[data-theme="light"] #modalBox {
+            background: #ffffff !important;
+            color: var(--text) !important;
+            border-color: var(--border) !important;
+        }
+        body[data-theme="light"] #modalBox input {
+            background: #faf9f6 !important;
+            color: #111111 !important;
+            border-color: #d6d0c4 !important;
+        }
+
+        /* BARRA FLOTANTE TEMA + PDF */
+        .theme-pdf-bar {
+            position: fixed;
+            bottom: 22px;
+            right: 22px;
+            z-index: 220;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px;
+            border-radius: 999px;
+            background: rgba(18, 18, 18, 0.85);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+        }
+        body[data-theme="light"] .theme-pdf-bar {
+            background: rgba(255, 255, 255, 0.94);
+            border-color: var(--border);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+        }
+        .theme-pdf-btn {
+            border: none;
+            background: transparent;
+            color: var(--text);
+            font-family: 'Raleway', sans-serif;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 8px 13px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: background 0.2s, color 0.2s;
+            white-space: nowrap;
+        }
+        .theme-pdf-btn:hover { background: rgba(200, 169, 110, 0.18); }
+        .theme-pdf-btn.primary {
+            background: var(--accent);
+            color: #0a0a0a;
+        }
+        @media (max-width: 768px) {
+            .theme-pdf-bar { bottom: 84px; right: 14px; }
+        }
+
+        /* IMPRESIÓN LIMPIA EN PDF */
+        @media print {
+            @page { size: A4; margin: 14mm 12mm; }
+            body {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .no-print, #siteHeader, #mobilePillNav, .cursor-glow, .noise, #heroScroll, .theme-pdf-bar {
+                display: none !important;
+            }
+            .hero { min-height: auto !important; padding: 36px 0 28px !important; }
+            .section { padding: 32px 0 !important; }
+            .reveal, #heroLabel, #heroTitle, #heroSub, #heroMeta {
+                opacity: 1 !important;
+                transform: none !important;
+            }
+            .obj-card, .pkg-card, .pay-donut-wrap {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+        }
     </style>
 </head>
-<body>
+<body data-theme="{{ tema_inicial|default:propuesta.tema_visual|default:'dark' }}">
+
+<div class="theme-pdf-bar no-print">
+    <button type="button" class="theme-pdf-btn" id="btnPublicThemeToggle" onclick="togglePublicTheme()"></button>
+    <button type="button" class="theme-pdf-btn primary" onclick="printPropuestaPdf()">🖨️ PDF</button>
+</div>
 
 <div class="noise"></div>
 <div class="cursor-glow" id="cursorGlow"></div>
@@ -1564,6 +1688,22 @@ function handleResize(e) {
 }
 mq.addEventListener('change', handleResize);
 handleResize(mq);
+
+// Tema Dark / Light + Impresión PDF
+function syncPublicThemeBtn() {
+    const isLight = document.body.getAttribute('data-theme') === 'light';
+    const btn = document.getElementById('btnPublicThemeToggle');
+    if (btn) btn.textContent = isLight ? '🌙 Oscuro' : '☀️ Claro';
+}
+function togglePublicTheme() {
+    const next = document.body.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    document.body.setAttribute('data-theme', next);
+    syncPublicThemeBtn();
+}
+function printPropuestaPdf() {
+    window.print();
+}
+syncPublicThemeBtn();
 </script>
 
 </body>

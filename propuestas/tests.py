@@ -206,3 +206,25 @@ class AIProposalEngineTests(TestCase):
             )
             self.assertEqual(ok_resp.status_code, 200)
             self.assertEqual(ok_resp.json(), {'challenge': 'ok_firmado'})
+
+    def test_tema_dark_y_light_en_propuesta_publica_y_print(self):
+        from datetime import date
+        prop = Propuesta.objects.create(
+            nombre_proyecto='Casa Luz',
+            dirigido_a='Ana Gómez',
+            fecha_presentacion=date.today(),
+            objetivo_texto='<p>Objetivo prueba</p>',
+            estado='publicada',
+            tema_visual='light',
+            incluye_casa_diseno=True,
+        )
+        # Respeta el tema guardado en la propuesta (light)
+        resp_light = self.client.get(reverse('propuestas:propuesta_casa_diseno', args=[prop.slug]))
+        self.assertEqual(resp_light.status_code, 200)
+        self.assertContains(resp_light, 'data-theme="light"')
+        self.assertContains(resp_light, 'btnPublicThemeToggle')
+
+        # Permite override temporal por query param (?tema=dark)
+        resp_dark = self.client.get(reverse('propuestas:propuesta_casa_diseno', args=[prop.slug]) + '?tema=dark')
+        self.assertEqual(resp_dark.status_code, 200)
+        self.assertContains(resp_dark, 'data-theme="dark"')

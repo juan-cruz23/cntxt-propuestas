@@ -29,6 +29,12 @@ class Propuesta(models.Model):
 
     color_acento = models.CharField(max_length=7, default='#C8A96E')
 
+    TEMA_CHOICES = [
+        ('dark', 'Oscuro (Dark)'),
+        ('light', 'Claro (Light / PDF)'),
+    ]
+    tema_visual = models.CharField(max_length=10, choices=TEMA_CHOICES, default='dark')
+
     # Tipos de propuesta: Casa de Diseño (formato actual) y/o Partners
     # (acompañamiento continuo). Una propuesta puede incluir uno o ambos.
     incluye_casa_diseno = models.BooleanField(default=True)

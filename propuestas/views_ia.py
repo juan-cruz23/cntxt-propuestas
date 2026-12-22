@@ -258,6 +258,11 @@ def admin_ia_excel(request, pk):
 def admin_ia_print(request, pk):
     solicitud = get_object_or_404(SolicitudPropuestaIA, pk=pk)
     propuesta = solicitud.propuesta
+    tema_q = request.GET.get('tema', '').strip().lower()
+    if tema_q in ('dark', 'light'):
+        tema_inicial = tema_q
+    else:
+        tema_inicial = (propuesta.tema_visual if propuesta else 'light') or 'light'
     return render(
         request,
         'admin_panel/ia_propuesta_print.html',
@@ -266,6 +271,7 @@ def admin_ia_print(request, pk):
             'propuesta': propuesta,
             'paquetes': propuesta.paquetes_casa_diseno if propuesta else [],
             'public_url': f"{_base_url(request)}/p/{propuesta.slug}/" if propuesta else '',
+            'tema_inicial': tema_inicial,
         },
     )
 
