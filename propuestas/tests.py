@@ -311,3 +311,24 @@ class AIProposalEngineTests(TestCase):
         self.assertContains(pdf_resp, 'Acceso Estratégico')
         self.assertNotContains(pdf_resp, f'<h3>{pkg_full.nombre}</h3>')
         self.assertNotContains(pdf_resp, f'<h3>{pkg_ese.nombre}</h3>')
+
+        # 4. Agregar un co-firmante desde la vista pública y confirmar que aparece en la página pública
+        co_resp = self.client.post(
+            reverse('propuestas:cofirmar_casa_diseno', args=[prop.slug]),
+            data={
+                'parte': 'cliente',
+                'nombre': 'Norma Montoya',
+                'numero_identificacion': '43210987',
+                'cargo': 'Co-propietaria',
+                'empresa': 'Inversiones Norte S.A.S.',
+                'firma_imagen': fake_png,
+            },
+        )
+        self.assertEqual(co_resp.status_code, 200)
+        self.assertTrue(co_resp.json()['ok'])
+
+        pub_resp = self.client.get(reverse('propuestas:propuesta_casa_diseno', args=[prop.slug]))
+        self.assertEqual(pub_resp.status_code, 200)
+        self.assertContains(pub_resp, 'Norma Montoya')
+        self.assertContains(pub_resp, 'Simón Restrepo')
+        self.assertContains(pub_resp, 'btnAbrirCofirmar')

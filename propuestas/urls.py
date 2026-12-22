@@ -35,5 +35,6 @@ urlpatterns = [
     path('p/<slug:slug>/casa-diseno/', views.propuesta_casa_diseno, name='propuesta_casa_diseno'),
     path('p/<slug:slug>/partners/', views.propuesta_partners, name='propuesta_partners'),
     path('p/<slug:slug>/casa-diseno/aceptar/', views.aceptar_propuesta, {'tipo': 'casa_diseno'}, name='aceptar_casa_diseno'),
+    path('p/<slug:slug>/casa-diseno/co-firmar/', views.agregar_cofirmante_publico, name='cofirmar_casa_diseno'),
     path('p/<slug:slug>/partners/aceptar/', views.aceptar_propuesta, {'tipo': 'partners'}, name='aceptar_partners'),
 ]

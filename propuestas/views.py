@@ -610,3 +610,43 @@ def aceptar_propuesta(request, slug, tipo):
         'firma_imagen': firma_imagen,
         'fecha': aceptacion.fecha.strftime('%d/%m/%Y %H:%M:%S'),
     })
+
+
+@require_POST
+def agregar_cofirmante_publico(request, slug):
+    """Permite agregar una firma adicional (CNTXT o co-firmante del cliente) desde la propuesta pública."""
+    from django.utils import timezone
+    propuesta = get_object_or_404(Propuesta, slug=slug, estado='publicada')
+    nombre = request.POST.get('nombre', '').strip()[:200]
+    if not nombre:
+        return JsonResponse({'ok': False, 'error': 'nombre_requerido'}, status=400)
+    parte = request.POST.get('parte', 'cliente').strip()
+    if parte not in ('cntxt', 'cliente'):
+        parte = 'cliente'
+    cargo = request.POST.get('cargo', '').strip()[:200]
+    numero_identificacion = request.POST.get('numero_identificacion', '').strip()[:100]
+    empresa = request.POST.get('empresa', '').strip()[:200]
+    firma_imagen = request.POST.get('firma_imagen', '').strip()
+    if firma_imagen and not firma_imagen.startswith('data:image/'):
+        firma_imagen = ''
+    ip = request.META.get('HTTP_X_FORWARDED_FOR', request.META.get('REMOTE_ADDR'))
+    if ip and ',' in ip:
+        ip = ip.split(',')[0].strip()
+
+    nueva_firma = {
+        'parte': parte,
+        'nombre': nombre,
+        'cargo': cargo,
+        'numero_identificacion': numero_identificacion,
+        'empresa': empresa,
+        'firma_imagen': firma_imagen,
+        'fecha': timezone.localtime(timezone.now()).strftime('%d/%m/%Y %H:%M:%S'),
+        'ip': ip or '',
+    }
+    actuales = list(propuesta.firmas_adicionales or [])
+    if len(actuales) >= 10:
+        return JsonResponse({'ok': False, 'error': 'limite_firmas'}, status=400)
+    actuales.append(nueva_firma)
+    propuesta.firmas_adicionales = actuales
+    propuesta.save(update_fields=['firmas_adicionales', 'updated_at'])
+    return JsonResponse({'ok': True, 'firma': nueva_firma})
