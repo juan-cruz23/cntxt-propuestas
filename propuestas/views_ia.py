@@ -263,14 +263,24 @@ def admin_ia_print(request, pk):
         tema_inicial = tema_q
     else:
         tema_inicial = (propuesta.tema_visual if propuesta else 'light') or 'light'
+    aceptacion = propuesta.aceptaciones.select_related('paquete_seleccionado').first() if propuesta else None
+    todos_paquetes = list(propuesta.paquetes_casa_diseno) if propuesta else []
+    if aceptacion and aceptacion.paquete_seleccionado:
+        paquetes_mostrar = [aceptacion.paquete_seleccionado]
+        solo_paquete_aprobado = True
+    else:
+        paquetes_mostrar = todos_paquetes
+        solo_paquete_aprobado = False
     return render(
         request,
         'admin_panel/ia_propuesta_print.html',
         {
             'solicitud': solicitud,
             'propuesta': propuesta,
-            'paquetes': propuesta.paquetes_casa_diseno if propuesta else [],
-            'aceptacion': propuesta.aceptaciones.first() if propuesta else None,
+            'paquetes': paquetes_mostrar,
+            'todos_paquetes': todos_paquetes,
+            'solo_paquete_aprobado': solo_paquete_aprobado,
+            'aceptacion': aceptacion,
             'public_url': f"{_base_url(request)}/p/{propuesta.slug}/" if propuesta else '',
             'tema_inicial': tema_inicial,
         },

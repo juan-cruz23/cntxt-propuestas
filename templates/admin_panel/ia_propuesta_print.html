@@ -99,6 +99,47 @@
         }
         .sig-name { font-weight: 700; color: var(--heading); font-size: 14px; }
         .sig-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+        .approved-banner {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            background: rgba(22, 163, 74, 0.12);
+            border: 1.5px solid #16a34a;
+            border-radius: 10px;
+            padding: 12px 16px;
+            margin-bottom: 20px;
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
+        .approved-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #16a34a;
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+            padding: 4px 10px;
+            border-radius: 999px;
+        }
+        .approved-meta { font-size: 12px; color: var(--heading); }
+        .sig-box.approved-sig {
+            border-color: #16a34a;
+            background: rgba(22, 163, 74, 0.05);
+        }
+        .sig-stamp {
+            margin-top: 8px;
+            padding-top: 6px;
+            border-top: 1px dashed rgba(22, 163, 74, 0.45);
+            font-size: 11px;
+            color: #15803d;
+            font-weight: 600;
+        }
+        body:not([data-theme="light"]) .sig-stamp { color: #4ade80; }
 
         /* PANEL INTERACTIVO PARA FIRMAR ANTES DE EXPORTAR PDF (.no-print) */
         .sig-editor {
@@ -175,10 +216,23 @@
             <!-- Columna Cliente -->
             <div class="sig-field">
                 <div class="tag">2. Firma del Cliente (Opcional presencial)</div>
-                <label>Nombre del cliente</label>
+                {% if todos_paquetes %}
+                <label>Acceso / Paquete aprobado</label>
+                <select id="editClientePaqueteId" style="width:100%; padding:8px 10px; border-radius:6px; border:1px solid var(--border); background:var(--bg); color:var(--heading); font-size:13px;">
+                    <option value="">— Todos los niveles (sin selección) —</option>
+                    {% for p_opt in todos_paquetes %}
+                    <option value="{{ p_opt.pk }}" {% if aceptacion and aceptacion.paquete_seleccionado_id == p_opt.pk %}selected{% endif %}>{{ p_opt.nombre }} (${{ p_opt.precio_regular|floatformat:0 }} {{ p_opt.moneda }})</option>
+                    {% endfor %}
+                </select>
+                {% endif %}
+                <label>Nombre completo del cliente</label>
                 <input type="text" id="editClienteNombre" value="{% if aceptacion %}{{ aceptacion.nombre }}{% else %}{{ propuesta.dirigido_a }}{% endif %}">
-                <label>Cargo / Empresa</label>
-                <input type="text" id="editClienteCargo" value="{% if aceptacion and aceptacion.cargo %}{{ aceptacion.cargo }}{% else %}{{ propuesta.empresa_cliente }}{% endif %}" placeholder="Ej: Gerente General">
+                <label>No. Identificación (CC / NIT)</label>
+                <input type="text" id="editClienteIdentificacion" value="{% if aceptacion %}{{ aceptacion.numero_identificacion }}{% endif %}" placeholder="Ej: 1.037.654.321">
+                <label>Cargo</label>
+                <input type="text" id="editClienteCargo" value="{% if aceptacion and aceptacion.cargo %}{{ aceptacion.cargo }}{% endif %}" placeholder="Ej: Gerente General">
+                <label>Empresa</label>
+                <input type="text" id="editClienteEmpresa" value="{% if aceptacion and aceptacion.empresa %}{{ aceptacion.empresa }}{% else %}{{ propuesta.empresa_cliente }}{% endif %}" placeholder="Nombre de la empresa">
                 <label>Dibuja la firma del cliente o sube imagen</label>
                 <canvas id="canvasCliente" class="sig-canvas" width="380" height="110"></canvas>
                 <div class="sig-actions">
@@ -208,6 +262,21 @@
         </div>
     </div>
 
+    {% if aceptacion %}
+    <div class="approved-banner">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <span class="approved-badge">✅ PROPUESTA APROBADA</span>
+            {% if aceptacion.paquete_nombre %}
+            <span class="approved-meta"><strong>Acceso seleccionado:</strong> {{ aceptacion.paquete_nombre }}</span>
+            {% endif %}
+        </div>
+        <div class="approved-meta">
+            <strong>Aprobada el:</strong> {{ aceptacion.fecha|date:"d/m/Y H:i:s" }}
+            · <strong>Por:</strong> {{ aceptacion.nombre }}{% if aceptacion.numero_identificacion %} (ID: {{ aceptacion.numero_identificacion }}){% endif %}
+        </div>
+    </div>
+    {% endif %}
+
     <h2>A. Objetivo de la Propuesta</h2>
     <div>{{ propuesta.objetivo_texto|safe }}</div>
 
@@ -221,10 +290,10 @@
     {% endfor %}
     {% endif %}
 
-    <h2>B. Alcances Propuestos (3 Niveles de Acceso)</h2>
+    <h2>{% if solo_paquete_aprobado %}B. Alcance Aprobado{% else %}B. Alcances Propuestos (3 Niveles de Acceso){% endif %}</h2>
     {% for pkg in paquetes %}
-    <div class="card">
-        <div class="tag">NIVEL {{ forloop.counter }}</div>
+    <div class="card"{% if solo_paquete_aprobado %} style="border-color:#16a34a;"{% endif %}>
+        <div class="tag">{% if solo_paquete_aprobado %}✅ ACCESO SELECCIONADO Y APROBADO{% else %}NIVEL {{ forloop.counter }}{% endif %}</div>
         <h3>{{ pkg.nombre }}</h3>
         <div><strong>¿Qué es?</strong> {{ pkg.que_es|safe }}</div>
         <div><strong>¿Para qué es?</strong> {{ pkg.para_que|safe }}</div>
@@ -273,8 +342,11 @@
                 <div class="sig-sub">Fecha: {{ propuesta.fecha_presentacion }}</div>
             </div>
         </div>
-        <div class="sig-box">
-            <div class="tag">Por el Cliente · Aceptación</div>
+        <div class="sig-box {% if aceptacion %}approved-sig{% endif %}">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <div class="tag">Por el Cliente · Aceptación</div>
+                {% if aceptacion %}<span class="approved-badge" style="font-size:10px; padding:3px 8px;">✅ PROPUESTA APROBADA</span>{% endif %}
+            </div>
             <div class="sig-img-wrap" id="previewSigCliente">
                 {% if aceptacion and aceptacion.firma_imagen %}
                 <img src="{{ aceptacion.firma_imagen }}" alt="Firma Cliente" class="invert-on-dark">
@@ -282,14 +354,27 @@
             </div>
             <div class="sig-line">
                 <div class="sig-name" id="previewClienteNombre">{% if aceptacion %}{{ aceptacion.nombre }}{% else %}{{ propuesta.dirigido_a }}{% endif %}</div>
-                <div class="sig-sub" id="previewClienteCargo">{% if aceptacion and aceptacion.cargo %}{{ aceptacion.cargo }}{% elif propuesta.empresa_cliente %}{{ propuesta.empresa_cliente }}{% else %}Cliente{% endif %}</div>
-                <div class="sig-sub" id="previewClienteFecha">
-                    {% if aceptacion %}
-                    Firmado digitalmente: {{ aceptacion.fecha|date:"d/m/Y H:i" }}{% if aceptacion.ip %} · IP {{ aceptacion.ip }}{% endif %}
-                    {% else %}
-                    Fecha: ____ / ____ / ________
-                    {% endif %}
+                <div class="sig-sub" id="previewClienteCargo">
+                    {% if aceptacion and aceptacion.cargo %}<strong>Cargo:</strong> {{ aceptacion.cargo }}{% else %}<strong>Cargo:</strong> _______________________{% endif %}
                 </div>
+                <div class="sig-sub" id="previewClienteId">
+                    {% if aceptacion and aceptacion.numero_identificacion %}<strong>No. Identificación:</strong> {{ aceptacion.numero_identificacion }}{% else %}<strong>No. Identificación:</strong> _______________________{% endif %}
+                </div>
+                <div class="sig-sub" id="previewClienteEmpresa">
+                    {% if aceptacion and aceptacion.empresa %}<strong>Empresa:</strong> {{ aceptacion.empresa }}{% elif propuesta.empresa_cliente %}<strong>Empresa:</strong> {{ propuesta.empresa_cliente }}{% else %}<strong>Empresa:</strong> _______________________{% endif %}
+                </div>
+                {% if aceptacion and aceptacion.paquete_nombre %}
+                <div class="sig-sub"><strong>Acceso aprobado:</strong> {{ aceptacion.paquete_nombre }}</div>
+                {% endif %}
+                {% if aceptacion %}
+                <div class="sig-stamp" id="previewClienteFecha">
+                    🕒 Sello de aprobación: {{ aceptacion.fecha|date:"d/m/Y H:i:s" }}{% if aceptacion.ip %} · IP {{ aceptacion.ip }}{% endif %}
+                </div>
+                {% else %}
+                <div class="sig-sub" id="previewClienteFecha" style="margin-top:6px;">
+                    Fecha: ____ / ____ / ________
+                </div>
+                {% endif %}
             </div>
         </div>
     </div>
@@ -401,21 +486,22 @@
         const cNom = (document.getElementById('editCntxtNombre')?.value || '').trim();
         const cCar = (document.getElementById('editCntxtCargo')?.value || '').trim();
         const clNom = (document.getElementById('editClienteNombre')?.value || '').trim();
+        const clId = (document.getElementById('editClienteIdentificacion')?.value || '').trim();
         const clCar = (document.getElementById('editClienteCargo')?.value || '').trim();
-
-        document.getElementById('previewCntxtNombre').textContent = cNom || '{{ propuesta.de|escapejs }}';
-        document.getElementById('previewCntxtCargo').textContent = cCar || 'CNTXT · Contexto Arquitectura';
-        if (clNom) document.getElementById('previewClienteNombre').textContent = clNom;
-        if (clCar) document.getElementById('previewClienteCargo').textContent = clCar;
+        const clEmp = (document.getElementById('editClienteEmpresa')?.value || '').trim();
+        const clPkg = (document.getElementById('editClientePaqueteId')?.value || '').trim();
 
         const form = new FormData();
         form.append('csrfmiddlewaretoken', '{{ csrf_token }}');
         form.append('firma_cntxt_nombre', cNom);
         form.append('firma_cntxt_cargo', cCar);
         form.append('firma_cntxt_imagen', sigState.cntxt);
-        if (sigState.clienteDirty || sigState.cliente) {
+        if (sigState.clienteDirty || sigState.cliente || clId || clPkg) {
             form.append('firma_cliente_nombre', clNom);
+            form.append('firma_cliente_identificacion', clId);
             form.append('firma_cliente_cargo', clCar);
+            form.append('firma_cliente_empresa', clEmp);
+            form.append('firma_cliente_paquete_id', clPkg);
             form.append('firma_cliente_imagen', sigState.cliente);
         }
 
@@ -427,7 +513,8 @@
             });
             const data = await resp.json();
             if (data.ok) {
-                if (status) status.textContent = '✅ Firmas guardadas. Ya puedes exportar el PDF.';
+                if (status) status.textContent = '✅ Firmas guardadas. Recargando documento...';
+                setTimeout(() => window.location.reload(), 400);
             } else {
                 if (status) status.textContent = '⚠️ No se pudieron guardar las firmas.';
             }

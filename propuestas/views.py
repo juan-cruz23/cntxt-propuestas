@@ -334,14 +334,23 @@ def admin_propuesta_print(request, pk):
     tema_q = request.GET.get('tema', '').strip().lower()
     tema_inicial = tema_q if tema_q in ('dark', 'light') else (propuesta.tema_visual or 'light')
     public_url = f"{request.scheme}://{request.get_host()}/p/{propuesta.slug}/"
-    aceptacion = propuesta.aceptaciones.first()
+    aceptacion = propuesta.aceptaciones.select_related('paquete_seleccionado').first()
+    todos_paquetes = list(propuesta.paquetes_casa_diseno)
+    if aceptacion and aceptacion.paquete_seleccionado:
+        paquetes_mostrar = [aceptacion.paquete_seleccionado]
+        solo_paquete_aprobado = True
+    else:
+        paquetes_mostrar = todos_paquetes
+        solo_paquete_aprobado = False
     return render(
         request,
         'admin_panel/ia_propuesta_print.html',
         {
             'solicitud': getattr(propuesta, 'solicitud_ia', None),
             'propuesta': propuesta,
-            'paquetes': propuesta.paquetes_casa_diseno,
+            'paquetes': paquetes_mostrar,
+            'todos_paquetes': todos_paquetes,
+            'solo_paquete_aprobado': solo_paquete_aprobado,
             'aceptacion': aceptacion,
             'public_url': public_url,
             'tema_inicial': tema_inicial,
@@ -368,20 +377,32 @@ def admin_guardar_firmas(request, pk):
 
     cli_nombre = data.get('firma_cliente_nombre', '').strip()
     cli_cargo = data.get('firma_cliente_cargo', '').strip()[:200]
+    cli_id_num = data.get('firma_cliente_identificacion', '').strip()[:100]
+    cli_empresa = data.get('firma_cliente_empresa', '').strip()[:300]
     cli_email = data.get('firma_cliente_email', '').strip()
+    cli_pkg_id = data.get('firma_cliente_paquete_id', '').strip()
     cli_img = data.get('firma_cliente_imagen', '').strip()
     if cli_img and not cli_img.startswith('data:image/'):
         cli_img = ''
 
-    if cli_nombre or cli_img:
+    paquete_sel = None
+    if cli_pkg_id:
+        paquete_sel = propuesta.paquetes.filter(pk=cli_pkg_id).first()
+
+    if cli_nombre or cli_img or cli_id_num or paquete_sel:
         tipo = 'casa_diseno' if propuesta.incluye_casa_diseno else 'partners'
         aceptacion = propuesta.aceptaciones.filter(tipo=tipo).first()
         if aceptacion:
             if cli_nombre:
                 aceptacion.nombre = cli_nombre[:300]
             aceptacion.cargo = cli_cargo
+            aceptacion.numero_identificacion = cli_id_num
+            aceptacion.empresa = cli_empresa
             if cli_email:
                 aceptacion.email = cli_email
+            if paquete_sel:
+                aceptacion.paquete_seleccionado = paquete_sel
+                aceptacion.paquete_nombre = paquete_sel.nombre
             if 'firma_cliente_imagen' in data:
                 aceptacion.firma_imagen = cli_img
             aceptacion.save()
@@ -392,8 +413,12 @@ def admin_guardar_firmas(request, pk):
             Aceptacion.objects.create(
                 propuesta=propuesta,
                 tipo=tipo,
+                paquete_seleccionado=paquete_sel,
+                paquete_nombre=paquete_sel.nombre if paquete_sel else '',
                 nombre=(cli_nombre or propuesta.dirigido_a)[:300],
                 cargo=cli_cargo,
+                numero_identificacion=cli_id_num,
+                empresa=cli_empresa or propuesta.empresa_cliente,
                 email=cli_email,
                 firma_imagen=cli_img,
                 ip=ip,
@@ -506,20 +531,40 @@ def aceptar_propuesta(request, slug, tipo):
         return JsonResponse({'ok': False, 'error': 'ya_aceptada'}, status=400)
     nombre = request.POST.get('nombre', '').strip()
     cargo = request.POST.get('cargo', '').strip()[:200]
+    numero_identificacion = request.POST.get('numero_identificacion', '').strip()[:100]
+    empresa = request.POST.get('empresa', '').strip()[:300]
     email = request.POST.get('email', '').strip()
+    paquete_id = request.POST.get('paquete_id', '').strip()
     firma_imagen = request.POST.get('firma_imagen', '').strip()
     if firma_imagen and not firma_imagen.startswith('data:image/'):
         firma_imagen = ''
     if not nombre:
         return JsonResponse({'ok': False, 'error': 'nombre_requerido'}, status=400)
+
+    paquete_sel = None
+    if tipo == 'casa_diseno':
+        paquetes_disp = propuesta.paquetes_casa_diseno
+        if paquetes_disp.exists():
+            if not paquete_id:
+                return JsonResponse({'ok': False, 'error': 'paquete_requerido'}, status=400)
+            paquete_sel = paquetes_disp.filter(pk=paquete_id).first()
+            if not paquete_sel:
+                return JsonResponse({'ok': False, 'error': 'paquete_invalido'}, status=400)
+    elif tipo == 'partners':
+        paquete_sel = propuesta.paquete_partners
+
     ip = request.META.get('HTTP_X_FORWARDED_FOR', request.META.get('REMOTE_ADDR'))
     if ip and ',' in ip:
         ip = ip.split(',')[0].strip()
     aceptacion = Aceptacion.objects.create(
         propuesta=propuesta,
         tipo=tipo,
+        paquete_seleccionado=paquete_sel,
+        paquete_nombre=paquete_sel.nombre if paquete_sel else '',
         nombre=nombre,
         cargo=cargo,
+        numero_identificacion=numero_identificacion,
+        empresa=empresa or propuesta.empresa_cliente,
         email=email,
         firma_imagen=firma_imagen,
         ip=ip,
@@ -528,6 +573,9 @@ def aceptar_propuesta(request, slug, tipo):
         'ok': True,
         'nombre': nombre,
         'cargo': cargo,
+        'numero_identificacion': numero_identificacion,
+        'empresa': aceptacion.empresa,
+        'paquete_nombre': aceptacion.paquete_nombre,
         'firma_imagen': firma_imagen,
-        'fecha': aceptacion.fecha.strftime('%d de %B de %Y, %H:%M'),
+        'fecha': aceptacion.fecha.strftime('%d/%m/%Y %H:%M:%S'),
     })

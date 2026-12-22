@@ -1168,6 +1168,11 @@
             <svg width="28" height="28" fill="none" stroke="#22c55e" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
         </div>
         <h2 class="section-title" style="color: #22c55e; font-size: clamp(24px, 4vw, 40px);">Propuesta Aceptada</h2>
+        {% if aceptacion.paquete_nombre %}
+        <p style="display: inline-block; margin-top: 10px; padding: 6px 16px; border-radius: 999px; background: rgba(34,197,94,0.12); border: 1px solid rgba(34,197,94,0.35); color: #22c55e; font-size: 13px; font-weight: 700;">
+            Acceso aprobado: {{ aceptacion.paquete_nombre }}
+        </p>
+        {% endif %}
         {% if aceptacion.firma_imagen %}
         <div style="margin: 18px auto 12px; max-width: 280px; background: #ffffff; border-radius: 12px; padding: 10px 14px; border: 1px solid var(--border);">
             <img src="{{ aceptacion.firma_imagen }}" alt="Firma de {{ aceptacion.nombre }}" style="max-height: 76px; max-width: 100%; display: block; margin: 0 auto;">
@@ -1175,9 +1180,13 @@
         {% endif %}
         <p style="color: var(--muted); font-size: 16px; margin-top: 8px;">
             Aceptada por <strong style="color: var(--text);">{{ aceptacion.nombre }}</strong>{% if aceptacion.cargo %} · {{ aceptacion.cargo }}{% endif %}
-            {% if aceptacion.email %} ({{ aceptacion.email }}){% endif %}
         </p>
-        <p style="color: var(--muted); font-size: 14px; margin-top: 8px;">{{ aceptacion.fecha|date:"d \d\e F \d\e Y, H:i" }}</p>
+        <p style="color: var(--muted); font-size: 13px; margin-top: 4px;">
+            {% if aceptacion.numero_identificacion %}ID: {{ aceptacion.numero_identificacion }}{% endif %}
+            {% if aceptacion.empresa %}{% if aceptacion.numero_identificacion %} · {% endif %}{{ aceptacion.empresa }}{% endif %}
+            {% if aceptacion.email %} · {{ aceptacion.email }}{% endif %}
+        </p>
+        <p style="color: var(--muted); font-size: 13px; margin-top: 6px;">Aprobación registrada: {{ aceptacion.fecha|date:"d/m/Y H:i:s" }}</p>
     </div>
     {% else %}
     <div class="reveal" id="ctaAceptar">
@@ -1197,37 +1206,62 @@
 <!-- MODAL ACEPTACIÓN -->
 <div id="modalOverlay" style="position: fixed; inset: 0; z-index: 9000; display: none; align-items: center; justify-content: center; padding: 20px;">
     <div id="modalBg" style="position: absolute; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(8px);"></div>
-    <div id="modalBox" style="position: relative; z-index: 1; background: #0e0e0e; border: 1px solid #2a2a2a; border-radius: 24px; padding: 48px 40px; width: 100%; max-width: 480px; transform: scale(0.9); opacity: 0;">
+    <div id="modalBox" style="position: relative; z-index: 1; background: #0e0e0e; border: 1px solid #2a2a2a; border-radius: 24px; padding: 32px 32px; width: 100%; max-width: 540px; max-height: 92vh; overflow-y: auto; transform: scale(0.9); opacity: 0;">
 
         <!-- Estado: Formulario -->
         <div id="modalForm">
-            <h3 style="font-family: 'Raleway', sans-serif; font-size: 24px; font-weight: 800; margin-bottom: 8px;">Confirmar Aceptación</h3>
-            <p style="color: #6b6b6b; font-size: 14px; margin-bottom: 32px;">{{ propuesta.nombre_proyecto }}{% if propuesta.nombre_proyecto_subtitulo %} — {{ propuesta.nombre_proyecto_subtitulo }}{% endif %}</p>
+            <h3 style="font-family: 'Raleway', sans-serif; font-size: 22px; font-weight: 800; margin-bottom: 6px;">Confirmar Aceptación</h3>
+            <p style="color: #6b6b6b; font-size: 13px; margin-bottom: 18px;">{{ propuesta.nombre_proyecto }}{% if propuesta.nombre_proyecto_subtitulo %} — {{ propuesta.nombre_proyecto_subtitulo }}{% endif %}</p>
 
+            {% if paquetes %}
             <div style="margin-bottom: 14px;">
-                <label style="display: block; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: #6b6b6b; margin-bottom: 6px;">Tu nombre *</label>
-                <input id="inputNombre" type="text" placeholder="Nombre completo"
-                    style="width: 100%; background: #050505; border: 1px solid #2a2a2a; border-radius: 10px; padding: 12px 14px; font-family: 'Raleway', sans-serif; font-size: 14px; color: #e8e8e8; outline: none; transition: border-color 0.2s; box-sizing: border-box;">
+                <label style="display: block; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--accent); font-weight: 700; margin-bottom: 6px;">¿Cuál acceso / paquete deseas aprobar? *</label>
+                <select id="inputPaqueteId"
+                    style="width: 100%; background: #050505; border: 1px solid var(--accent); border-radius: 10px; padding: 12px 14px; font-family: 'Raleway', sans-serif; font-size: 14px; color: #e8e8e8; outline: none; box-sizing: border-box;">
+                    <option value="">— Selecciona el acceso a aprobar —</option>
+                    {% for pkg in paquetes %}
+                    <option value="{{ pkg.pk }}">{{ pkg.nombre }} — ${{ pkg.precio_regular|floatformat:0 }} {{ pkg.moneda }} ({{ pkg.dias_entrega }} días)</option>
+                    {% endfor %}
+                </select>
             </div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px;">
+            {% endif %}
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;">
                 <div>
-                    <label style="display: block; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: #6b6b6b; margin-bottom: 6px;">Cargo / Empresa</label>
-                    <input id="inputCargo" type="text" placeholder="Opcional"
-                        style="width: 100%; background: #050505; border: 1px solid #2a2a2a; border-radius: 10px; padding: 12px 14px; font-family: 'Raleway', sans-serif; font-size: 14px; color: #e8e8e8; outline: none; transition: border-color 0.2s; box-sizing: border-box;">
+                    <label style="display: block; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: #6b6b6b; margin-bottom: 5px;">Nombre completo *</label>
+                    <input id="inputNombre" type="text" placeholder="Nombre de quien firma"
+                        style="width: 100%; background: #050505; border: 1px solid #2a2a2a; border-radius: 10px; padding: 11px 13px; font-family: 'Raleway', sans-serif; font-size: 14px; color: #e8e8e8; outline: none; transition: border-color 0.2s; box-sizing: border-box;">
                 </div>
                 <div>
-                    <label style="display: block; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: #6b6b6b; margin-bottom: 6px;">Tu email</label>
-                    <input id="inputEmail" type="email" placeholder="email@empresa.com"
-                        style="width: 100%; background: #050505; border: 1px solid #2a2a2a; border-radius: 10px; padding: 12px 14px; font-family: 'Raleway', sans-serif; font-size: 14px; color: #e8e8e8; outline: none; transition: border-color 0.2s; box-sizing: border-box;">
+                    <label style="display: block; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: #6b6b6b; margin-bottom: 5px;">No. Identificación (CC / NIT) *</label>
+                    <input id="inputIdentificacion" type="text" placeholder="Ej: 1.037.654.321"
+                        style="width: 100%; background: #050505; border: 1px solid #2a2a2a; border-radius: 10px; padding: 11px 13px; font-family: 'Raleway', sans-serif; font-size: 14px; color: #e8e8e8; outline: none; transition: border-color 0.2s; box-sizing: border-box;">
                 </div>
             </div>
-            <div style="margin-bottom: 16px;">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;">
+                <div>
+                    <label style="display: block; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: #6b6b6b; margin-bottom: 5px;">Cargo</label>
+                    <input id="inputCargo" type="text" placeholder="Ej: Gerente / Propietario"
+                        style="width: 100%; background: #050505; border: 1px solid #2a2a2a; border-radius: 10px; padding: 11px 13px; font-family: 'Raleway', sans-serif; font-size: 14px; color: #e8e8e8; outline: none; transition: border-color 0.2s; box-sizing: border-box;">
+                </div>
+                <div>
+                    <label style="display: block; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: #6b6b6b; margin-bottom: 5px;">Empresa</label>
+                    <input id="inputEmpresa" type="text" value="{{ propuesta.empresa_cliente|default:'' }}" placeholder="Nombre de la empresa"
+                        style="width: 100%; background: #050505; border: 1px solid #2a2a2a; border-radius: 10px; padding: 11px 13px; font-family: 'Raleway', sans-serif; font-size: 14px; color: #e8e8e8; outline: none; transition: border-color 0.2s; box-sizing: border-box;">
+                </div>
+            </div>
+            <div style="margin-bottom: 12px;">
+                <label style="display: block; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: #6b6b6b; margin-bottom: 5px;">Tu email</label>
+                <input id="inputEmail" type="email" placeholder="email@empresa.com"
+                    style="width: 100%; background: #050505; border: 1px solid #2a2a2a; border-radius: 10px; padding: 11px 13px; font-family: 'Raleway', sans-serif; font-size: 14px; color: #e8e8e8; outline: none; transition: border-color 0.2s; box-sizing: border-box;">
+            </div>
+            <div style="margin-bottom: 14px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                    <label style="font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: #6b6b6b;">Tu firma (dibuja aquí)</label>
+                    <label style="font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: #6b6b6b;">Tu firma (dibuja aquí)</label>
                     <button type="button" id="btnLimpiarFirmaCliente" style="background: transparent; border: none; color: var(--accent); font-size: 12px; cursor: pointer;">Limpiar</button>
                 </div>
-                <canvas id="canvasFirmaCliente" width="380" height="100"
-                    style="width: 100%; height: 96px; background: #ffffff; border: 1px dashed #888; border-radius: 10px; cursor: crosshair; touch-action: none; display: block;"></canvas>
+                <canvas id="canvasFirmaCliente" width="440" height="100"
+                    style="width: 100%; height: 92px; background: #ffffff; border: 1px dashed #888; border-radius: 10px; cursor: crosshair; touch-action: none; display: block;"></canvas>
             </div>
             <div style="display: flex; align-items: flex-start; gap: 12px; margin-bottom: 32px;">
                 <input type="checkbox" id="inputCheck" style="width: 18px; height: 18px; margin-top: 2px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0;">
@@ -1598,8 +1632,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnCancelar  = document.getElementById('btnCancelar');
     const btnCerrar    = document.getElementById('btnCerrarModal');
     const btnConfirmar = document.getElementById('btnConfirmar');
+    const inputPaquete = document.getElementById('inputPaqueteId');
     const inputNombre  = document.getElementById('inputNombre');
+    const inputIdNum   = document.getElementById('inputIdentificacion');
     const inputCargo   = document.getElementById('inputCargo');
+    const inputEmpresa = document.getElementById('inputEmpresa');
     const inputEmail   = document.getElementById('inputEmail');
     const canvasFirma  = document.getElementById('canvasFirmaCliente');
     const btnLimpiar   = document.getElementById('btnLimpiarFirmaCliente');
@@ -1666,11 +1703,24 @@ document.addEventListener('DOMContentLoaded', () => {
 
     btnConfirmar && btnConfirmar.addEventListener('click', async () => {
         modalError.style.display = 'none';
+        const paqueteId = inputPaquete ? inputPaquete.value.trim() : '';
+        if (inputPaquete && !paqueteId) {
+            modalError.textContent = 'Por favor selecciona el acceso o paquete que deseas aprobar.';
+            modalError.style.display = 'block';
+            return;
+        }
         const nombre = inputNombre.value.trim();
         if (!nombre) {
-            modalError.textContent = 'Por favor ingresa tu nombre.';
+            modalError.textContent = 'Por favor ingresa tu nombre completo.';
             modalError.style.display = 'block';
             inputNombre.style.borderColor = '#f87171';
+            return;
+        }
+        const idNum = inputIdNum ? inputIdNum.value.trim() : '';
+        if (inputIdNum && !idNum) {
+            modalError.textContent = 'Por favor ingresa tu número de identificación (CC / NIT).';
+            modalError.style.display = 'block';
+            inputIdNum.style.borderColor = '#f87171';
             return;
         }
         if (!inputCheck.checked) {
@@ -1682,8 +1732,11 @@ document.addEventListener('DOMContentLoaded', () => {
         btnConfirmar.disabled = true;
 
         const form = new FormData();
+        form.append('paquete_id', paqueteId);
         form.append('nombre', nombre);
+        form.append('numero_identificacion', idNum);
         form.append('cargo', inputCargo ? inputCargo.value.trim() : '');
+        form.append('empresa', inputEmpresa ? inputEmpresa.value.trim() : '');
         form.append('email', inputEmail.value.trim());
         form.append('firma_imagen', firmaClienteDataUrl);
         form.append('csrfmiddlewaretoken', '{{ csrf_token }}');

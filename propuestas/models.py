@@ -190,8 +190,14 @@ class Aceptacion(models.Model):
 
     propuesta = models.ForeignKey(Propuesta, on_delete=models.CASCADE, related_name='aceptaciones')
     tipo = models.CharField(max_length=20, choices=TIPO_CHOICES, default='casa_diseno')
+    paquete_seleccionado = models.ForeignKey(
+        Paquete, on_delete=models.SET_NULL, null=True, blank=True, related_name='aceptaciones'
+    )
+    paquete_nombre = models.CharField(max_length=200, blank=True, default='')
     nombre = models.CharField(max_length=300)
     cargo = models.CharField(max_length=200, blank=True, default='')
+    numero_identificacion = models.CharField(max_length=100, blank=True, default='')
+    empresa = models.CharField(max_length=300, blank=True, default='')
     email = models.EmailField(blank=True)
     firma_imagen = models.TextField(blank=True, default='')
     fecha = models.DateTimeField(auto_now_add=True)
