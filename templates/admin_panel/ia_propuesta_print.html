@@ -4,35 +4,259 @@
     <meta charset="UTF-8">
     <title>Propuesta #{{ propuesta.numero }} — {{ propuesta.nombre_proyecto }} | CNTXT</title>
     <style>
-        @page { size: A4; margin: 18mm 16mm; }
+        @page { size: A4; margin: 16mm 15mm; }
+        :root {
+            --bg: #0a0a0a;
+            --surface: #141414;
+            --border: #2a2a2a;
+            --border-soft: #242424;
+            --text: #e5e5e5;
+            --heading: #ffffff;
+            --muted: #a3a3a3;
+            --accent: {{ propuesta.color_acento|default:'#C8A96E' }};
+            --accent-text: #0a0a0a;
+        }
+        body[data-theme="light"] {
+            --bg: #ffffff;
+            --surface: #f8f7f4;
+            --border: #e5e0d5;
+            --border-soft: #ece8df;
+            --text: #27272a;
+            --heading: #111111;
+            --muted: #63636a;
+            --accent: #9a7838;
+            --accent-text: #ffffff;
+        }
+        * { box-sizing: border-box; }
         body {
             font-family: 'Segoe UI', Arial, sans-serif;
-            background: #0a0a0a;
-            color: #e5e5e5;
+            background: var(--bg);
+            color: var(--text);
             margin: 0;
             padding: 24px;
             line-height: 1.55;
+            transition: background 0.2s ease, color 0.2s ease;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
         }
-        .gold { color: #C8A96E; }
-        .header { border-bottom: 1px solid #2a2a2a; padding-bottom: 16px; margin-bottom: 24px; }
-        .tag { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: #C8A96E; }
-        h1 { font-size: 28px; margin: 6px 0 4px; color: #ffffff; }
-        h2 { font-size: 18px; color: #C8A96E; border-bottom: 1px solid #242424; padding-bottom: 6px; margin-top: 28px; }
-        h3 { font-size: 15px; color: #ffffff; margin: 14px 0 6px; }
-        .meta { font-size: 13px; color: #a3a3a3; margin-top: 10px; }
-        .card { background: #141414; border: 1px solid #2a2a2a; border-radius: 10px; padding: 16px; margin-bottom: 14px; page-break-inside: avoid; }
-        .price { font-size: 20px; font-weight: 700; color: #C8A96E; margin-top: 8px; }
+        .gold { color: var(--accent); }
+        .header { border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 24px; }
+        .tag { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+        h1 { font-size: 28px; margin: 6px 0 4px; color: var(--heading); }
+        h2 { font-size: 18px; color: var(--accent); border-bottom: 1px solid var(--border-soft); padding-bottom: 6px; margin-top: 28px; }
+        h3 { font-size: 15px; color: var(--heading); margin: 14px 0 6px; }
+        .meta { font-size: 13px; color: var(--muted); margin-top: 10px; }
+        .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 14px; page-break-inside: avoid; break-inside: avoid; }
+        .card-desc { margin: 6px 0 0; color: var(--text); }
+        .price { font-size: 20px; font-weight: 700; color: var(--accent); margin-top: 8px; }
         table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-        th, td { border-bottom: 1px solid #262626; padding: 8px 6px; text-align: left; font-size: 13px; }
-        th { color: #C8A96E; text-transform: uppercase; font-size: 11px; }
-        .print-btn { background: #C8A96E; color: #0a0a0a; border: none; padding: 10px 18px; border-radius: 8px; font-weight: 700; cursor: pointer; margin-bottom: 16px; }
-        @media print { .no-print { display: none !important; } body { padding: 0; } }
+        th, td { border-bottom: 1px solid var(--border-soft); padding: 8px 6px; text-align: left; font-size: 13px; }
+        th { color: var(--accent); text-transform: uppercase; font-size: 11px; }
+        .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 18px; }
+        .print-btn { background: var(--accent); color: var(--accent-text); border: none; padding: 10px 18px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 13px; }
+        .theme-btn { background: var(--surface); color: var(--heading); border: 1px solid var(--border); padding: 10px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 13px; }
+        .theme-btn:hover { border-color: var(--accent); }
+        .footer-note { margin-top: 32px; border-top: 1px solid var(--border-soft); padding-top: 12px; }
+
+        /* BLOQUE FORMAL DE FIRMAS EN DOCUMENTO / PDF */
+        .signatures-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-top: 18px;
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
+        .sig-box {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 18px 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 170px;
+        }
+        .sig-img-wrap {
+            height: 76px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            margin: 10px 0 6px;
+        }
+        .sig-img-wrap img {
+            max-height: 72px;
+            max-width: 100%;
+            object-fit: contain;
+        }
+        body:not([data-theme="light"]) .sig-img-wrap img.invert-on-dark {
+            filter: invert(1) brightness(1.8);
+        }
+        .sig-line {
+            border-top: 1px solid var(--border);
+            padding-top: 8px;
+            margin-top: 4px;
+        }
+        .sig-name { font-weight: 700; color: var(--heading); font-size: 14px; }
+        .sig-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+        .approved-banner {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            background: rgba(22, 163, 74, 0.12);
+            border: 1.5px solid #16a34a;
+            border-radius: 10px;
+            padding: 12px 16px;
+            margin-bottom: 20px;
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
+        .approved-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #16a34a;
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+            padding: 4px 10px;
+            border-radius: 999px;
+        }
+        .approved-meta { font-size: 12px; color: var(--heading); }
+        .sig-box.approved-sig {
+            border-color: #16a34a;
+            background: rgba(22, 163, 74, 0.05);
+        }
+        .sig-stamp {
+            margin-top: 8px;
+            padding-top: 6px;
+            border-top: 1px dashed rgba(22, 163, 74, 0.45);
+            font-size: 11px;
+            color: #15803d;
+            font-weight: 600;
+        }
+        body:not([data-theme="light"]) .sig-stamp { color: #4ade80; }
+
+        /* PANEL INTERACTIVO PARA FIRMAR ANTES DE EXPORTAR PDF (.no-print) */
+        .sig-editor {
+            display: none;
+            background: var(--surface);
+            border: 1px solid var(--accent);
+            border-radius: 12px;
+            padding: 18px;
+            margin-bottom: 22px;
+        }
+        .sig-editor.open { display: block; }
+        .sig-editor-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+        }
+        @media (max-width: 720px) {
+            .signatures-grid, .sig-editor-grid { grid-template-columns: 1fr; }
+        }
+        .sig-field label { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 4px; margin-top: 8px; }
+        .sig-field input[type="text"], .sig-field input[type="email"] {
+            width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border);
+            background: var(--bg); color: var(--heading); font-size: 13px;
+        }
+        .sig-canvas {
+            width: 100%; height: 110px; background: #ffffff; border: 1px dashed #b8b0a0;
+            border-radius: 8px; cursor: crosshair; touch-action: none; display: block; margin-top: 6px;
+        }
+        .sig-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; align-items: center; }
+        .sig-mini-btn {
+            background: transparent; border: 1px solid var(--border); color: var(--heading);
+            padding: 5px 10px; border-radius: 6px; font-size: 12px; cursor: pointer;
+        }
+        .sig-mini-btn:hover { border-color: var(--accent); }
+        @media print {
+            .no-print { display: none !important; }
+            body { padding: 0; }
+        }
     </style>
 </head>
-<body>
-    <div class="no-print">
+<body data-theme="{{ tema_inicial|default:'light' }}">
+    <div class="no-print toolbar">
         <button class="print-btn" onclick="window.print()">🖨️ Guardar como PDF / Imprimir</button>
+        <button type="button" class="theme-btn" id="btnToggleTheme" onclick="togglePrintTheme()"></button>
+        {% if propuesta %}
+        <button type="button" class="theme-btn" onclick="toggleSigEditor()">✍️ Agregar / Editar Firmas</button>
+        {% endif %}
     </div>
+
+    {% if propuesta %}
+    <div class="no-print sig-editor" id="sigEditorPanel">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <strong style="color:var(--accent); font-size:14px;">✍️ Firmas para el documento PDF (CNTXT + Cliente)</strong>
+            <span id="sigSaveStatus" style="font-size:12px; color:var(--muted);"></span>
+        </div>
+        <div class="sig-editor-grid">
+            <!-- Columna CNTXT -->
+            <div class="sig-field">
+                <div class="tag">1. Firma CNTXT (Tu firma)</div>
+                <label>Nombre de quien firma</label>
+                <input type="text" id="editCntxtNombre" value="{{ propuesta.firma_cntxt_nombre|default:propuesta.de }}">
+                <label>Cargo</label>
+                <input type="text" id="editCntxtCargo" value="{{ propuesta.firma_cntxt_cargo|default:'Director · CNTXT' }}" placeholder="Ej: Director Comercial · CNTXT">
+                <label>Dibuja tu firma o sube imagen PNG/JPG</label>
+                <canvas id="canvasCntxt" class="sig-canvas" width="380" height="110"></canvas>
+                <div class="sig-actions">
+                    <button type="button" class="sig-mini-btn" onclick="clearPad('cntxt')">Limpiar</button>
+                    <label class="sig-mini-btn" style="margin:0; text-transform:none; letter-spacing:0;">
+                        📁 Subir imagen
+                        <input type="file" accept="image/*" style="display:none;" onchange="uploadSigFile(event, 'cntxt')">
+                    </label>
+                </div>
+            </div>
+            <!-- Columna Cliente -->
+            <div class="sig-field">
+                <div class="tag">2. Firma del Cliente (Opcional presencial)</div>
+                {% if todos_paquetes %}
+                <label>Acceso / Paquete aprobado</label>
+                <select id="editClientePaqueteId" style="width:100%; padding:8px 10px; border-radius:6px; border:1px solid var(--border); background:var(--bg); color:var(--heading); font-size:13px;">
+                    <option value="">— Todos los niveles (sin selección) —</option>
+                    {% for p_opt in todos_paquetes %}
+                    <option value="{{ p_opt.pk }}" {% if aceptacion and aceptacion.paquete_seleccionado_id == p_opt.pk %}selected{% endif %}>{{ p_opt.nombre }} (${{ p_opt.precio_regular|floatformat:0 }} {{ p_opt.moneda }})</option>
+                    {% endfor %}
+                </select>
+                {% endif %}
+                <label>Nombre completo del cliente</label>
+                <input type="text" id="editClienteNombre" value="{% if aceptacion %}{{ aceptacion.nombre }}{% else %}{{ propuesta.dirigido_a }}{% endif %}">
+                <label>No. Identificación (CC / NIT)</label>
+                <input type="text" id="editClienteIdentificacion" value="{% if aceptacion %}{{ aceptacion.numero_identificacion }}{% endif %}" placeholder="Ej: 1.037.654.321">
+                <label>Cargo</label>
+                <input type="text" id="editClienteCargo" value="{% if aceptacion and aceptacion.cargo %}{{ aceptacion.cargo }}{% endif %}" placeholder="Ej: Gerente General">
+                <label>Empresa</label>
+                <input type="text" id="editClienteEmpresa" value="{% if aceptacion and aceptacion.empresa %}{{ aceptacion.empresa }}{% else %}{{ propuesta.empresa_cliente }}{% endif %}" placeholder="Nombre de la empresa">
+                <label>Dibuja la firma del cliente o sube imagen</label>
+                <canvas id="canvasCliente" class="sig-canvas" width="380" height="110"></canvas>
+                <div class="sig-actions">
+                    <button type="button" class="sig-mini-btn" onclick="clearPad('cliente')">Limpiar</button>
+                    <label class="sig-mini-btn" style="margin:0; text-transform:none; letter-spacing:0;">
+                        📁 Subir imagen
+                        <input type="file" accept="image/*" style="display:none;" onchange="uploadSigFile(event, 'cliente')">
+                    </label>
+                </div>
+            </div>
+        </div>
+        <div id="extraSigsEditorWrap" style="margin-top:16px; border-top:1px solid var(--border); padding-top:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <span class="tag">Firmas adicionales (otros representantes de CNTXT o co-firmantes del cliente)</span>
+                <button type="button" class="sig-mini-btn" onclick="addExtraSigRow()">+ Agregar otra firma</button>
+            </div>
+            <div id="extraSigsList" style="display:grid; grid-template-columns:1fr 1fr; gap:14px;"></div>
+        </div>
+        <div style="display:flex; gap:10px; margin-top:16px;">
+            <button type="button" class="print-btn" onclick="saveFirmasToServer()">💾 Guardar Firmas y Actualizar PDF</button>
+            <button type="button" class="theme-btn" onclick="toggleSigEditor()">Cerrar panel</button>
+        </div>
+    </div>
+    {% endif %}
 
     <div class="header">
         <div class="tag">PROPUESTA COMERCIAL · CNTXT · #{{ propuesta.numero }}</div>
@@ -45,6 +269,21 @@
         </div>
     </div>
 
+    {% if aceptacion %}
+    <div class="approved-banner">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <span class="approved-badge">✅ PROPUESTA APROBADA</span>
+            {% if aceptacion.paquete_nombre %}
+            <span class="approved-meta"><strong>Acceso seleccionado:</strong> {{ aceptacion.paquete_nombre }}</span>
+            {% endif %}
+        </div>
+        <div class="approved-meta">
+            <strong>Aprobada el:</strong> {{ aceptacion.fecha|date:"d/m/Y H:i:s" }}
+            · <strong>Por:</strong> {{ aceptacion.nombre }}{% if aceptacion.numero_identificacion %} (ID: {{ aceptacion.numero_identificacion }}){% endif %}
+        </div>
+    </div>
+    {% endif %}
+
     <h2>A. Objetivo de la Propuesta</h2>
     <div>{{ propuesta.objetivo_texto|safe }}</div>
 
@@ -53,20 +292,20 @@
     {% for obj in propuesta.objetivos.all %}
     <div class="card">
         <strong>{{ obj.titulo }}</strong>
-        <p style="margin:6px 0 0; color:#cccccc;">{{ obj.descripcion }}</p>
+        <p class="card-desc">{{ obj.descripcion }}</p>
     </div>
     {% endfor %}
     {% endif %}
 
-    <h2>B. Alcances Propuestos (3 Niveles de Acceso)</h2>
+    <h2>{% if solo_paquete_aprobado %}B. Alcance Aprobado{% else %}B. Alcances Propuestos (3 Niveles de Acceso){% endif %}</h2>
     {% for pkg in paquetes %}
-    <div class="card">
-        <div class="tag">NIVEL {{ forloop.counter }}</div>
+    <div class="card"{% if solo_paquete_aprobado %} style="border-color:#16a34a;"{% endif %}>
+        <div class="tag">{% if solo_paquete_aprobado %}✅ ACCESO SELECCIONADO Y APROBADO{% else %}NIVEL {{ forloop.counter }}{% endif %}</div>
         <h3>{{ pkg.nombre }}</h3>
         <div><strong>¿Qué es?</strong> {{ pkg.que_es|safe }}</div>
         <div><strong>¿Para qué es?</strong> {{ pkg.para_que|safe }}</div>
         <div>{{ pkg.incluye_texto|safe }}</div>
-        <div class="price">${{ pkg.precio_regular|floatformat:0 }} {{ pkg.moneda }} {% if pkg.aplica_iva %}<span style="font-size:12px; color:#a3a3a3;">(No incluye IVA 19%)</span>{% endif %}</div>
+        <div class="price">${{ pkg.precio_regular|floatformat:0 }} {{ pkg.moneda }} {% if pkg.aplica_iva %}<span class="meta" style="font-size:12px;">(No incluye IVA 19%)</span>{% endif %}</div>
         <div class="meta">Tiempo de entrega estimado: {{ pkg.dias_entrega }} días calendario</div>
     </div>
     {% endfor %}
@@ -92,8 +331,342 @@
     </table>
     {% endif %}
 
-    <div class="meta" style="margin-top:32px; border-top:1px solid #242424; padding-top:12px;">
+    <h2>E. Aceptación y Firmas</h2>
+    <p class="meta" style="margin-top:0;">
+        La firma del presente documento confirma el acuerdo sobre el alcance seleccionado, las condiciones y la forma de pago descritas en esta propuesta.
+    </p>
+    <div class="signatures-grid">
+        <div class="sig-box">
+            <div class="tag">Por CNTXT</div>
+            <div class="sig-img-wrap" id="previewSigCntxt">
+                {% if propuesta.firma_cntxt_imagen %}
+                <img src="{{ propuesta.firma_cntxt_imagen }}" alt="Firma CNTXT" class="invert-on-dark">
+                {% endif %}
+            </div>
+            <div class="sig-line">
+                <div class="sig-name" id="previewCntxtNombre">{{ propuesta.firma_cntxt_nombre|default:propuesta.de }}</div>
+                <div class="sig-sub" id="previewCntxtCargo">{{ propuesta.firma_cntxt_cargo|default:'CNTXT · Contexto Arquitectura' }}</div>
+                <div class="sig-sub">Fecha: {{ propuesta.fecha_presentacion }}</div>
+            </div>
+        </div>
+        <div class="sig-box {% if aceptacion %}approved-sig{% endif %}">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <div class="tag">Por el Cliente · Aceptación</div>
+                {% if aceptacion %}<span class="approved-badge" style="font-size:10px; padding:3px 8px;">✅ PROPUESTA APROBADA</span>{% endif %}
+            </div>
+            <div class="sig-img-wrap" id="previewSigCliente">
+                {% if aceptacion and aceptacion.firma_imagen %}
+                <img src="{{ aceptacion.firma_imagen }}" alt="Firma Cliente" class="invert-on-dark">
+                {% endif %}
+            </div>
+            <div class="sig-line">
+                <div class="sig-name" id="previewClienteNombre">{% if aceptacion %}{{ aceptacion.nombre }}{% else %}{{ propuesta.dirigido_a }}{% endif %}</div>
+                <div class="sig-sub" id="previewClienteCargo">
+                    {% if aceptacion and aceptacion.cargo %}<strong>Cargo:</strong> {{ aceptacion.cargo }}{% else %}<strong>Cargo:</strong> _______________________{% endif %}
+                </div>
+                <div class="sig-sub" id="previewClienteId">
+                    {% if aceptacion and aceptacion.numero_identificacion %}<strong>No. Identificación:</strong> {{ aceptacion.numero_identificacion }}{% else %}<strong>No. Identificación:</strong> _______________________{% endif %}
+                </div>
+                <div class="sig-sub" id="previewClienteEmpresa">
+                    {% if aceptacion and aceptacion.empresa %}<strong>Empresa:</strong> {{ aceptacion.empresa }}{% elif propuesta.empresa_cliente %}<strong>Empresa:</strong> {{ propuesta.empresa_cliente }}{% else %}<strong>Empresa:</strong> _______________________{% endif %}
+                </div>
+                {% if aceptacion and aceptacion.paquete_nombre %}
+                <div class="sig-sub"><strong>Acceso aprobado:</strong> {{ aceptacion.paquete_nombre }}</div>
+                {% endif %}
+                {% if aceptacion %}
+                <div class="sig-stamp" id="previewClienteFecha">
+                    🕒 Sello de aprobación: {{ aceptacion.fecha|date:"d/m/Y H:i:s" }}{% if aceptacion.ip %} · IP {{ aceptacion.ip }}{% endif %}
+                </div>
+                {% else %}
+                <div class="sig-sub" id="previewClienteFecha" style="margin-top:6px;">
+                    Fecha: ____ / ____ / ________
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% for extra in propuesta.firmas_adicionales %}
+        <div class="sig-box">
+            <div class="tag">{% if extra.parte == 'cliente' %}Por el Cliente · Co-firmante{% else %}Por CNTXT · Co-firmante{% endif %}</div>
+            <div class="sig-img-wrap">
+                {% if extra.firma_imagen %}
+                <img src="{{ extra.firma_imagen }}" alt="Firma {{ extra.nombre }}" class="invert-on-dark">
+                {% endif %}
+            </div>
+            <div class="sig-line">
+                <div class="sig-name">{{ extra.nombre|default:'_______________________' }}</div>
+                {% if extra.cargo %}<div class="sig-sub"><strong>Cargo:</strong> {{ extra.cargo }}</div>{% endif %}
+                {% if extra.numero_identificacion %}<div class="sig-sub"><strong>No. Identificación:</strong> {{ extra.numero_identificacion }}</div>{% endif %}
+                {% if extra.empresa %}<div class="sig-sub"><strong>Empresa:</strong> {{ extra.empresa }}</div>{% endif %}
+                <div class="sig-sub">Fecha: {{ propuesta.fecha_presentacion }}</div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="meta footer-note">
         CNTXT · Casa de Diseño en Medellín — Colombia · Versión web interactiva: {{ public_url }}
     </div>
+    {{ propuesta.firmas_adicionales|json_script:"extra-sigs-data" }}
+
+    <script>
+    function syncPrintThemeBtn() {
+        const isLight = document.body.getAttribute('data-theme') === 'light';
+        const btn = document.getElementById('btnToggleTheme');
+        if (btn) btn.textContent = isLight ? '🌙 Cambiar a Modo Oscuro' : '☀️ Cambiar a Modo Claro (PDF)';
+    }
+    function togglePrintTheme() {
+        const next = document.body.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+        document.body.setAttribute('data-theme', next);
+        syncPrintThemeBtn();
+    }
+    syncPrintThemeBtn();
+
+    function toggleSigEditor() {
+        const panel = document.getElementById('sigEditorPanel');
+        if (panel) panel.classList.toggle('open');
+    }
+
+    const sigState = {
+        cntxt: "{{ propuesta.firma_cntxt_imagen|default:''|escapejs }}",
+        cliente: "{% if aceptacion %}{{ aceptacion.firma_imagen|default:''|escapejs }}{% endif %}",
+        cntxtDirty: false,
+        clienteDirty: false,
+    };
+
+    function initSigPad(canvasId, key) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        ctx.strokeStyle = '#111111';
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        let drawing = false;
+
+        function getPos(e) {
+            const rect = canvas.getBoundingClientRect();
+            const touch = e.touches ? e.touches[0] : e;
+            return {
+                x: (touch.clientX - rect.left) * (canvas.width / rect.width),
+                y: (touch.clientY - rect.top) * (canvas.height / rect.height),
+            };
+        }
+        function start(e) {
+            e.preventDefault();
+            drawing = true;
+            const p = getPos(e);
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+        }
+        function move(e) {
+            if (!drawing) return;
+            e.preventDefault();
+            const p = getPos(e);
+            ctx.lineTo(p.x, p.y);
+            ctx.stroke();
+            sigState[key] = canvas.toDataURL('image/png');
+            sigState[key + 'Dirty'] = true;
+            updatePreview(key);
+        }
+        function end() { drawing = false; }
+
+        canvas.addEventListener('mousedown', start);
+        canvas.addEventListener('mousemove', move);
+        window.addEventListener('mouseup', end);
+        canvas.addEventListener('touchstart', start, { passive: false });
+        canvas.addEventListener('touchmove', move, { passive: false });
+        window.addEventListener('touchend', end);
+    }
+
+    function clearPad(key) {
+        const canvas = document.getElementById(key === 'cntxt' ? 'canvasCntxt' : 'canvasCliente');
+        if (canvas) canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+        sigState[key] = '';
+        sigState[key + 'Dirty'] = true;
+        updatePreview(key);
+    }
+
+    function uploadSigFile(ev, key) {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+            sigState[key] = reader.result;
+            sigState[key + 'Dirty'] = true;
+            updatePreview(key);
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function updatePreview(key) {
+        const wrap = document.getElementById(key === 'cntxt' ? 'previewSigCntxt' : 'previewSigCliente');
+        if (!wrap) return;
+        wrap.innerHTML = sigState[key]
+            ? `<img src="${sigState[key]}" alt="Firma" class="invert-on-dark">`
+            : '';
+    }
+
+    async function saveFirmasToServer() {
+        const status = document.getElementById('sigSaveStatus');
+        const cNom = (document.getElementById('editCntxtNombre')?.value || '').trim();
+        const cCar = (document.getElementById('editCntxtCargo')?.value || '').trim();
+        const clNom = (document.getElementById('editClienteNombre')?.value || '').trim();
+        const clId = (document.getElementById('editClienteIdentificacion')?.value || '').trim();
+        const clCar = (document.getElementById('editClienteCargo')?.value || '').trim();
+        const clEmp = (document.getElementById('editClienteEmpresa')?.value || '').trim();
+        const clPkg = (document.getElementById('editClientePaqueteId')?.value || '').trim();
+
+        const form = new FormData();
+        form.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+        form.append('firma_cntxt_nombre', cNom);
+        form.append('firma_cntxt_cargo', cCar);
+        form.append('firma_cntxt_imagen', sigState.cntxt);
+        if (sigState.clienteDirty || sigState.cliente || clId || clPkg) {
+            form.append('firma_cliente_nombre', clNom);
+            form.append('firma_cliente_identificacion', clId);
+            form.append('firma_cliente_cargo', clCar);
+            form.append('firma_cliente_empresa', clEmp);
+            form.append('firma_cliente_paquete_id', clPkg);
+            form.append('firma_cliente_imagen', sigState.cliente);
+        }
+        form.append('firmas_adicionales_json', JSON.stringify(collectExtraSigs()));
+
+        if (status) status.textContent = 'Guardando firmas...';
+        try {
+            const resp = await fetch("{% url 'propuestas:admin_guardar_firmas' pk=propuesta.pk %}", {
+                method: 'POST',
+                body: form,
+            });
+            const data = await resp.json();
+            if (data.ok) {
+                if (status) status.textContent = '✅ Firmas guardadas. Recargando documento...';
+                setTimeout(() => window.location.reload(), 400);
+            } else {
+                if (status) status.textContent = '⚠️ No se pudieron guardar las firmas.';
+            }
+        } catch (err) {
+            if (status) status.textContent = '❌ Error de conexión guardando firmas.';
+        }
+    }
+
+    initSigPad('canvasCntxt', 'cntxt');
+    initSigPad('canvasCliente', 'cliente');
+
+    const extraSigsData = JSON.parse((document.getElementById('extra-sigs-data') || {}).textContent || '[]');
+    let extraCounter = 0;
+    const extraImgMap = {};
+
+    function addExtraSigRow(initial) {
+        const idx = extraCounter++;
+        const item = initial || { parte: 'cntxt', nombre: '', cargo: '', numero_identificacion: '', empresa: '', firma_imagen: '' };
+        extraImgMap[idx] = item.firma_imagen || '';
+        const wrap = document.getElementById('extraSigsList');
+        if (!wrap) return;
+        const div = document.createElement('div');
+        div.className = 'sig-field';
+        div.dataset.extraIdx = idx;
+        div.style.cssText = 'border:1px solid var(--border); border-radius:8px; padding:12px; background:var(--bg);';
+        div.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <select class="extra-parte" style="padding:5px 8px; border-radius:6px; border:1px solid var(--border); background:var(--surface); color:var(--heading); font-size:12px;">
+                    <option value="cntxt" ${item.parte === 'cntxt' ? 'selected' : ''}>Por CNTXT (Co-firmante)</option>
+                    <option value="cliente" ${item.parte === 'cliente' ? 'selected' : ''}>Por el Cliente (Co-firmante)</option>
+                </select>
+                <button type="button" class="sig-mini-btn" style="color:#f87171;" onclick="this.closest('[data-extra-idx]').remove()">Eliminar</button>
+            </div>
+            <label>Nombre completo</label>
+            <input type="text" class="extra-nombre" value="${(item.nombre || '').replace(/"/g, '&quot;')}" placeholder="Nombre de quien firma">
+            <label>Cargo</label>
+            <input type="text" class="extra-cargo" value="${(item.cargo || '').replace(/"/g, '&quot;')}" placeholder="Ej: Socio / Director / Co-propietario">
+            <label>No. Identificación (Opcional)</label>
+            <input type="text" class="extra-id" value="${(item.numero_identificacion || '').replace(/"/g, '&quot;')}" placeholder="CC / NIT">
+            <label>Empresa (Opcional)</label>
+            <input type="text" class="extra-empresa" value="${(item.empresa || '').replace(/"/g, '&quot;')}" placeholder="CNTXT o Empresa">
+            <label>Firma (dibujar o subir imagen)</label>
+            <canvas id="extraCanvas_${idx}" class="sig-canvas" width="340" height="96"></canvas>
+            <div class="sig-actions">
+                <button type="button" class="sig-mini-btn" onclick="clearExtraPad(${idx})">Limpiar</button>
+                <label class="sig-mini-btn" style="margin:0; text-transform:none; letter-spacing:0;">
+                    📁 Subir imagen
+                    <input type="file" accept="image/*" style="display:none;" onchange="uploadExtraSigFile(event, ${idx})">
+                </label>
+            </div>
+        `;
+        wrap.appendChild(div);
+        initExtraCanvas(idx);
+    }
+
+    function initExtraCanvas(idx) {
+        const canvas = document.getElementById(`extraCanvas_${idx}`);
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        ctx.strokeStyle = '#111111';
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        if (extraImgMap[idx]) {
+            const img = new Image();
+            img.onload = () => ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            img.src = extraImgMap[idx];
+        }
+        let drawing = false;
+        const getPos = (e) => {
+            const r = canvas.getBoundingClientRect();
+            const t = e.touches ? e.touches[0] : e;
+            return { x: (t.clientX - r.left) * (canvas.width / r.width), y: (t.clientY - r.top) * (canvas.height / r.height) };
+        };
+        const start = (e) => { e.preventDefault(); drawing = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); };
+        const move = (e) => { if (!drawing) return; e.preventDefault(); const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); extraImgMap[idx] = canvas.toDataURL('image/png'); };
+        const end = () => { drawing = false; };
+        canvas.addEventListener('mousedown', start);
+        canvas.addEventListener('mousemove', move);
+        window.addEventListener('mouseup', end);
+        canvas.addEventListener('touchstart', start, { passive: false });
+        canvas.addEventListener('touchmove', move, { passive: false });
+        window.addEventListener('touchend', end);
+    }
+
+    function clearExtraPad(idx) {
+        const canvas = document.getElementById(`extraCanvas_${idx}`);
+        if (canvas) canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+        extraImgMap[idx] = '';
+    }
+
+    function uploadExtraSigFile(ev, idx) {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+            extraImgMap[idx] = reader.result;
+            const canvas = document.getElementById(`extraCanvas_${idx}`);
+            if (canvas) {
+                const ctx = canvas.getContext('2d');
+                const img = new Image();
+                img.onload = () => { ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(img, 0, 0, canvas.width, canvas.height); };
+                img.src = reader.result;
+            }
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function collectExtraSigs() {
+        const rows = document.querySelectorAll('#extraSigsList [data-extra-idx]');
+        const out = [];
+        rows.forEach((row) => {
+            const idx = row.dataset.extraIdx;
+            out.push({
+                parte: row.querySelector('.extra-parte')?.value || 'cntxt',
+                nombre: (row.querySelector('.extra-nombre')?.value || '').trim(),
+                cargo: (row.querySelector('.extra-cargo')?.value || '').trim(),
+                numero_identificacion: (row.querySelector('.extra-id')?.value || '').trim(),
+                empresa: (row.querySelector('.extra-empresa')?.value || '').trim(),
+                firma_imagen: extraImgMap[idx] || '',
+            });
+        });
+        return out;
+    }
+
+    (extraSigsData || []).forEach(item => addExtraSigRow(item));
+    </script>
 </body>
 </html>

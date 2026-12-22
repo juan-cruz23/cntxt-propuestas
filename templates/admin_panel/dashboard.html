@@ -80,6 +80,9 @@
                         <span>Archivada</span>
                     </span>
                     {% endif %}
+                    <span class="text-xs px-2 py-0.5 rounded-full border {% if p.tema_visual == 'light' %}bg-amber-950/40 text-amber-300 border-amber-700/40{% else %}bg-zinc-900 text-zinc-400 border-zinc-700/60{% endif %}">
+                        {% if p.tema_visual == 'light' %}☀️ Light{% else %}🌙 Dark{% endif %}
+                    </span>
                 </div>
                 <h3 class="text-lg font-semibold text-white">{{ p.nombre_proyecto }}</h3>
                 <p class="text-cntxt-muted text-sm mt-1">
@@ -127,6 +130,23 @@
                     <span>Properto</span>
                 </a>
                 {% endif %}
+                <!-- Cambiar tema Dark / Light -->
+                <form method="post" action="{% url 'propuestas:admin_toggle_tema' pk=p.pk %}" class="inline">
+                    {% csrf_token %}
+                    <button type="submit" class="p-2 rounded-lg hover:bg-cntxt-border transition"
+                            title="{% if p.tema_visual == 'light' %}Tema actual: Light — clic para cambiar a Dark{% else %}Tema actual: Dark — clic para cambiar a Light (PDF){% endif %}">
+                        {% if p.tema_visual == 'light' %}
+                        <svg class="w-5 h-5 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                        {% else %}
+                        <svg class="w-5 h-5 text-indigo-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+                        {% endif %}
+                    </button>
+                </form>
+                <!-- Imprimir / Exportar PDF -->
+                <a href="{% url 'propuestas:admin_propuesta_print' pk=p.pk %}" target="_blank"
+                   class="p-2 rounded-lg hover:bg-cntxt-border transition" title="Imprimir / Exportar PDF">
+                    <svg class="w-5 h-5 text-cntxt-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                </a>
                 <a href="{% url 'propuestas:admin_editar' pk=p.pk %}"
                    class="p-2 rounded-lg hover:bg-cntxt-border transition" title="Editar">
                     <svg class="w-5 h-5 text-cntxt-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>

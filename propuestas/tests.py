@@ -206,3 +206,129 @@ class AIProposalEngineTests(TestCase):
             )
             self.assertEqual(ok_resp.status_code, 200)
             self.assertEqual(ok_resp.json(), {'challenge': 'ok_firmado'})
+
+    def test_tema_dark_y_light_en_propuesta_publica_y_print(self):
+        from datetime import date
+        prop = Propuesta.objects.create(
+            nombre_proyecto='Casa Luz',
+            dirigido_a='Ana Gómez',
+            fecha_presentacion=date.today(),
+            objetivo_texto='<p>Objetivo prueba</p>',
+            estado='publicada',
+            tema_visual='light',
+            incluye_casa_diseno=True,
+        )
+        # Respeta el tema guardado en la propuesta (light)
+        resp_light = self.client.get(reverse('propuestas:propuesta_casa_diseno', args=[prop.slug]))
+        self.assertEqual(resp_light.status_code, 200)
+        self.assertContains(resp_light, 'data-theme="light"')
+        self.assertContains(resp_light, 'btnPublicThemeToggle')
+
+        # Permite override temporal por query param (?tema=dark)
+        resp_dark = self.client.get(reverse('propuestas:propuesta_casa_diseno', args=[prop.slug]) + '?tema=dark')
+        self.assertEqual(resp_dark.status_code, 200)
+        self.assertContains(resp_dark, 'data-theme="dark"')
+
+        # Toggle de tema desde el dashboard y vista de impresión directa
+        toggle_resp = self.client.post(reverse('propuestas:admin_toggle_tema', args=[prop.pk]))
+        self.assertEqual(toggle_resp.status_code, 302)
+        prop.refresh_from_db()
+        self.assertEqual(prop.tema_visual, 'dark')
+
+        print_resp = self.client.get(reverse('propuestas:admin_propuesta_print', args=[prop.pk]))
+        self.assertEqual(print_resp.status_code, 200)
+        self.assertContains(print_resp, 'data-theme="dark"')
+
+    def test_dinamica_firmas_cntxt_y_cliente_en_pdf(self):
+        from datetime import date
+        from propuestas.models import Paquete
+        prop = Propuesta.objects.create(
+            nombre_proyecto='Torre Norte',
+            dirigido_a='Laura Méndez',
+            empresa_cliente='Inversiones Norte S.A.S.',
+            fecha_presentacion=date.today(),
+            objetivo_texto='<p>Objetivo prueba firmas</p>',
+            estado='publicada',
+            incluye_casa_diseno=True,
+        )
+        pkg_full = Paquete.objects.create(propuesta=prop, tipo='casa_diseno', nombre='Acceso Integral Full', precio_regular=50000000, moneda='COP', orden=1)
+        pkg_est = Paquete.objects.create(propuesta=prop, tipo='casa_diseno', nombre='Acceso Estratégico', precio_regular=30000000, moneda='COP', orden=2)
+        pkg_ese = Paquete.objects.create(propuesta=prop, tipo='casa_diseno', nombre='Acceso Esencial', precio_regular=15000000, moneda='COP', orden=3)
+        fake_png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+
+        # 1. Guardar firma de CNTXT + una firma adicional (co-firmante CNTXT) desde el panel de impresión
+        save_resp = self.client.post(
+            reverse('propuestas:admin_guardar_firmas', args=[prop.pk]),
+            data={
+                'firma_cntxt_nombre': 'Simón Restrepo',
+                'firma_cntxt_cargo': 'Director · CNTXT',
+                'firma_cntxt_imagen': fake_png,
+                'firmas_adicionales_json': json.dumps([
+                    {
+                        'parte': 'cntxt',
+                        'nombre': 'Juan Cruz',
+                        'cargo': 'Socio Director · CNTXT',
+                        'numero_identificacion': '987654321',
+                        'empresa': 'CNTXT',
+                        'firma_imagen': fake_png,
+                    }
+                ]),
+            },
+        )
+        self.assertEqual(save_resp.status_code, 200)
+        self.assertEqual(save_resp.json(), {'ok': True})
+
+        # 2. Cliente acepta seleccionando Acceso Estratégico + datos legales + firma
+        accept_resp = self.client.post(
+            reverse('propuestas:aceptar_casa_diseno', args=[prop.slug]),
+            data={
+                'paquete_id': str(pkg_est.pk),
+                'nombre': 'Laura Méndez',
+                'numero_identificacion': '1037654321',
+                'cargo': 'Gerente General',
+                'empresa': 'Inversiones Norte S.A.S.',
+                'email': 'laura@norte.co',
+                'firma_imagen': fake_png,
+            },
+        )
+        self.assertEqual(accept_resp.status_code, 200)
+        self.assertTrue(accept_resp.json()['ok'])
+        self.assertEqual(accept_resp.json()['paquete_nombre'], 'Acceso Estratégico')
+
+        # 3. Verificar que el PDF muestra PROPUESTA APROBADA, SOLO el paquete elegido y todos los datos legales
+        pdf_resp = self.client.get(reverse('propuestas:admin_propuesta_print', args=[prop.pk]))
+        self.assertEqual(pdf_resp.status_code, 200)
+        self.assertContains(pdf_resp, 'PROPUESTA APROBADA')
+        self.assertContains(pdf_resp, 'Simón Restrepo')
+        self.assertContains(pdf_resp, 'Juan Cruz')
+        self.assertContains(pdf_resp, 'Laura Méndez')
+        self.assertContains(pdf_resp, '1037654321')
+        self.assertContains(pdf_resp, 'Gerente General')
+        self.assertContains(pdf_resp, 'Inversiones Norte S.A.S.')
+        self.assertContains(pdf_resp, 'Sello de aprobación:')
+        self.assertContains(pdf_resp, fake_png)
+        # Solo muestra el acceso aprobado (no los otros 2 en las tarjetas de alcance)
+        self.assertContains(pdf_resp, 'Acceso Estratégico')
+        self.assertNotContains(pdf_resp, f'<h3>{pkg_full.nombre}</h3>')
+        self.assertNotContains(pdf_resp, f'<h3>{pkg_ese.nombre}</h3>')
+
+        # 4. Agregar un co-firmante desde la vista pública y confirmar que aparece en la página pública
+        co_resp = self.client.post(
+            reverse('propuestas:cofirmar_casa_diseno', args=[prop.slug]),
+            data={
+                'parte': 'cliente',
+                'nombre': 'Norma Montoya',
+                'numero_identificacion': '43210987',
+                'cargo': 'Co-propietaria',
+                'empresa': 'Inversiones Norte S.A.S.',
+                'firma_imagen': fake_png,
+            },
+        )
+        self.assertEqual(co_resp.status_code, 200)
+        self.assertTrue(co_resp.json()['ok'])
+
+        pub_resp = self.client.get(reverse('propuestas:propuesta_casa_diseno', args=[prop.slug]))
+        self.assertEqual(pub_resp.status_code, 200)
+        self.assertContains(pub_resp, 'Norma Montoya')
+        self.assertContains(pub_resp, 'Simón Restrepo')
+        self.assertContains(pub_resp, 'btnAbrirCofirmar')

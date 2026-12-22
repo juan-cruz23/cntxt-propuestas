@@ -643,9 +643,133 @@
         .rich-content ul, .rich-content ol { margin: 10px 0 18px 22px; padding-left: 4px; }
         .rich-content li { margin-bottom: 8px; line-height: 1.7; }
         .rich-content strong { color: #ffffff; font-weight: 600; }
+
+        /* TEMA LIGHT (MODO CLARO / IMPRESIÓN PDF) */
+        body[data-theme="light"] {
+            --dark: #faf9f6;
+            --card: #ffffff;
+            --card-hover: #f4f1ea;
+            --border: #e5dfd3;
+            --text: #1c1c1e;
+            --muted: #646469;
+        }
+        body[data-theme="light"] .noise,
+        body[data-theme="light"] .cursor-glow { display: none !important; }
+        body[data-theme="light"] #siteHeader {
+            background: rgba(255, 255, 255, 0.88) !important;
+            border-bottom-color: var(--border) !important;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06) !important;
+        }
+        body[data-theme="light"] #siteHeader img[alt="CNTXT"] {
+            filter: invert(1) brightness(0.15);
+        }
+        body[data-theme="light"] #siteHeader span { color: var(--text) !important; }
+        body[data-theme="light"] .rich-content strong { color: #111111; }
+        body[data-theme="light"] .pkg-deliverable,
+        body[data-theme="light"] .gantt-row { border-bottom-color: rgba(0, 0, 0, 0.08); }
+        body[data-theme="light"] .gantt-bar-wrap { background: rgba(0, 0, 0, 0.05); }
+        body[data-theme="light"] .gantt-grid-line { background: rgba(0, 0, 0, 0.06); }
+        body[data-theme="light"] .gantt-tooltip {
+            background: #ffffff;
+            color: var(--text);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+        }
+        body[data-theme="light"] .pkg-card.featured {
+            background: linear-gradient(180deg, rgba(200,169,110,0.12) 0%, #ffffff 42%);
+        }
+        body[data-theme="light"] .pkg-card.featured::after { color: #ffffff; }
+        body[data-theme="light"] .mobile-pill-nav {
+            background: rgba(255, 255, 255, 0.92) !important;
+            border-color: var(--border) !important;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1) !important;
+        }
+        body[data-theme="light"] .pill-item { color: var(--muted); }
+        body[data-theme="light"] .pill-item.active,
+        body[data-theme="light"] .pill-item:hover { color: #111111; }
+        body[data-theme="light"] #modalBox {
+            background: #ffffff !important;
+            color: var(--text) !important;
+            border-color: var(--border) !important;
+        }
+        body[data-theme="light"] #modalBox input {
+            background: #faf9f6 !important;
+            color: #111111 !important;
+            border-color: #d6d0c4 !important;
+        }
+
+        /* BARRA FLOTANTE TEMA + PDF */
+        .theme-pdf-bar {
+            position: fixed;
+            bottom: 22px;
+            right: 22px;
+            z-index: 220;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px;
+            border-radius: 999px;
+            background: rgba(18, 18, 18, 0.85);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+        }
+        body[data-theme="light"] .theme-pdf-bar {
+            background: rgba(255, 255, 255, 0.94);
+            border-color: var(--border);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+        }
+        .theme-pdf-btn {
+            border: none;
+            background: transparent;
+            color: var(--text);
+            font-family: 'Raleway', sans-serif;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 8px 13px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: background 0.2s, color 0.2s;
+            white-space: nowrap;
+        }
+        .theme-pdf-btn:hover { background: rgba(200, 169, 110, 0.18); }
+        .theme-pdf-btn.primary {
+            background: var(--accent);
+            color: #0a0a0a;
+        }
+        @media (max-width: 768px) {
+            .theme-pdf-bar { bottom: 84px; right: 14px; }
+        }
+
+        /* IMPRESIÓN LIMPIA EN PDF */
+        @media print {
+            @page { size: A4; margin: 14mm 12mm; }
+            body {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .no-print, #siteHeader, #mobilePillNav, .cursor-glow, .noise, #heroScroll, .theme-pdf-bar {
+                display: none !important;
+            }
+            .hero { min-height: auto !important; padding: 36px 0 28px !important; }
+            .section { padding: 32px 0 !important; }
+            .reveal, #heroLabel, #heroTitle, #heroSub, #heroMeta {
+                opacity: 1 !important;
+                transform: none !important;
+            }
+            .obj-card, .pkg-card, .pay-donut-wrap {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+        }
     </style>
 </head>
-<body>
+<body data-theme="{{ tema_inicial|default:propuesta.tema_visual|default:'dark' }}">
+
+<div class="theme-pdf-bar no-print">
+    <button type="button" class="theme-pdf-btn" id="btnPublicThemeToggle" onclick="togglePublicTheme()"></button>
+    <button type="button" class="theme-pdf-btn primary" onclick="printPropuestaPdf()">🖨️ PDF</button>
+</div>
 
 <div class="noise"></div>
 <div class="cursor-glow" id="cursorGlow"></div>
@@ -1044,11 +1168,79 @@
             <svg width="28" height="28" fill="none" stroke="#22c55e" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
         </div>
         <h2 class="section-title" style="color: #22c55e; font-size: clamp(24px, 4vw, 40px);">Propuesta Aceptada</h2>
-        <p style="color: var(--muted); font-size: 16px; margin-top: 8px;">
-            Aceptada por <strong style="color: var(--text);">{{ aceptacion.nombre }}</strong>
-            {% if aceptacion.email %} ({{ aceptacion.email }}){% endif %}
+        {% if aceptacion.paquete_nombre %}
+        <p style="display: inline-block; margin-top: 10px; padding: 6px 16px; border-radius: 999px; background: rgba(34,197,94,0.12); border: 1px solid rgba(34,197,94,0.35); color: #22c55e; font-size: 13px; font-weight: 700;">
+            Acceso aprobado: {{ aceptacion.paquete_nombre }}
         </p>
-        <p style="color: var(--muted); font-size: 14px; margin-top: 8px;">{{ aceptacion.fecha|date:"d \d\e F \d\e Y, H:i" }}</p>
+        {% endif %}
+
+        <!-- GRILLA DE TODAS LAS FIRMAS (Cliente + CNTXT + Co-firmantes) -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; max-width: 920px; margin: 28px auto 0; text-align: left;">
+            <!-- Firma Cliente Principal -->
+            <div class="obj-card" style="padding: 22px; border-color: rgba(34,197,94,0.45);">
+                <div style="font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #22c55e; font-weight: 700; margin-bottom: 10px;">✅ Por el Cliente · Aprobación</div>
+                {% if aceptacion.firma_imagen %}
+                <div style="background: #ffffff; border-radius: 10px; padding: 10px; margin-bottom: 12px; border: 1px solid var(--border);">
+                    <img src="{{ aceptacion.firma_imagen }}" alt="Firma de {{ aceptacion.nombre }}" style="max-height: 70px; max-width: 100%; display: block; margin: 0 auto;">
+                </div>
+                {% endif %}
+                <div style="font-weight: 700; font-size: 15px; color: var(--text);">{{ aceptacion.nombre }}</div>
+                {% if aceptacion.cargo %}<div style="font-size: 12px; color: var(--muted); margin-top: 2px;">Cargo: {{ aceptacion.cargo }}</div>{% endif %}
+                {% if aceptacion.numero_identificacion %}<div style="font-size: 12px; color: var(--muted); margin-top: 2px;">ID: {{ aceptacion.numero_identificacion }}</div>{% endif %}
+                {% if aceptacion.empresa %}<div style="font-size: 12px; color: var(--muted); margin-top: 2px;">Empresa: {{ aceptacion.empresa }}</div>{% endif %}
+                {% if aceptacion.email %}<div style="font-size: 12px; color: var(--muted); margin-top: 2px;">{{ aceptacion.email }}</div>{% endif %}
+                <div style="font-size: 11px; color: #22c55e; margin-top: 10px; padding-top: 8px; border-top: 1px dashed rgba(34,197,94,0.35);">
+                    🕒 {{ aceptacion.fecha|date:"d/m/Y H:i:s" }}
+                </div>
+            </div>
+
+            <!-- Firma CNTXT (si existe) -->
+            {% if propuesta.firma_cntxt_imagen or propuesta.firma_cntxt_nombre %}
+            <div class="obj-card" style="padding: 22px;">
+                <div style="font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); font-weight: 700; margin-bottom: 10px;">Por CNTXT</div>
+                {% if propuesta.firma_cntxt_imagen %}
+                <div style="background: #ffffff; border-radius: 10px; padding: 10px; margin-bottom: 12px; border: 1px solid var(--border);">
+                    <img src="{{ propuesta.firma_cntxt_imagen }}" alt="Firma CNTXT" style="max-height: 70px; max-width: 100%; display: block; margin: 0 auto;">
+                </div>
+                {% endif %}
+                <div style="font-weight: 700; font-size: 15px; color: var(--text);">{{ propuesta.firma_cntxt_nombre|default:propuesta.de }}</div>
+                <div style="font-size: 12px; color: var(--muted); margin-top: 2px;">{{ propuesta.firma_cntxt_cargo|default:'CNTXT · Contexto Arquitectura' }}</div>
+                <div style="font-size: 11px; color: var(--muted); margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--border);">
+                    Fecha: {{ propuesta.fecha_presentacion|date:"d/m/Y" }}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Firmas Adicionales (Co-firmantes CNTXT o Cliente) -->
+            {% for extra in propuesta.firmas_adicionales %}
+            <div class="obj-card" style="padding: 22px;">
+                <div style="font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); font-weight: 700; margin-bottom: 10px;">
+                    {% if extra.parte == 'cliente' %}Por el Cliente · Co-firmante{% else %}Por CNTXT · Co-firmante{% endif %}
+                </div>
+                {% if extra.firma_imagen %}
+                <div style="background: #ffffff; border-radius: 10px; padding: 10px; margin-bottom: 12px; border: 1px solid var(--border);">
+                    <img src="{{ extra.firma_imagen }}" alt="Firma {{ extra.nombre }}" style="max-height: 70px; max-width: 100%; display: block; margin: 0 auto;">
+                </div>
+                {% endif %}
+                <div style="font-weight: 700; font-size: 15px; color: var(--text);">{{ extra.nombre }}</div>
+                {% if extra.cargo %}<div style="font-size: 12px; color: var(--muted); margin-top: 2px;">Cargo: {{ extra.cargo }}</div>{% endif %}
+                {% if extra.numero_identificacion %}<div style="font-size: 12px; color: var(--muted); margin-top: 2px;">ID: {{ extra.numero_identificacion }}</div>{% endif %}
+                {% if extra.empresa %}<div style="font-size: 12px; color: var(--muted); margin-top: 2px;">Empresa: {{ extra.empresa }}</div>{% endif %}
+                {% if extra.fecha %}
+                <div style="font-size: 11px; color: var(--muted); margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--border);">
+                    🕒 {{ extra.fecha }}
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="no-print" style="margin-top: 26px;">
+            <button type="button" id="btnAbrirCofirmar"
+                style="background: transparent; color: var(--accent); border: 1px solid var(--accent); font-family: 'Raleway', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 0.5px; padding: 12px 24px; border-radius: 999px; cursor: pointer;">
+                ✍️ Agregar otra firma (CNTXT o Co-firmante)
+            </button>
+        </div>
     </div>
     {% else %}
     <div class="reveal" id="ctaAceptar">
@@ -1068,22 +1260,62 @@
 <!-- MODAL ACEPTACIÓN -->
 <div id="modalOverlay" style="position: fixed; inset: 0; z-index: 9000; display: none; align-items: center; justify-content: center; padding: 20px;">
     <div id="modalBg" style="position: absolute; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(8px);"></div>
-    <div id="modalBox" style="position: relative; z-index: 1; background: #0e0e0e; border: 1px solid #2a2a2a; border-radius: 24px; padding: 48px 40px; width: 100%; max-width: 480px; transform: scale(0.9); opacity: 0;">
+    <div id="modalBox" style="position: relative; z-index: 1; background: #0e0e0e; border: 1px solid #2a2a2a; border-radius: 24px; padding: 32px 32px; width: 100%; max-width: 540px; max-height: 92vh; overflow-y: auto; transform: scale(0.9); opacity: 0;">
 
         <!-- Estado: Formulario -->
         <div id="modalForm">
-            <h3 style="font-family: 'Raleway', sans-serif; font-size: 24px; font-weight: 800; margin-bottom: 8px;">Confirmar Aceptación</h3>
-            <p style="color: #6b6b6b; font-size: 14px; margin-bottom: 32px;">{{ propuesta.nombre_proyecto }}{% if propuesta.nombre_proyecto_subtitulo %} — {{ propuesta.nombre_proyecto_subtitulo }}{% endif %}</p>
+            <h3 style="font-family: 'Raleway', sans-serif; font-size: 22px; font-weight: 800; margin-bottom: 6px;">Confirmar Aceptación</h3>
+            <p style="color: #6b6b6b; font-size: 13px; margin-bottom: 18px;">{{ propuesta.nombre_proyecto }}{% if propuesta.nombre_proyecto_subtitulo %} — {{ propuesta.nombre_proyecto_subtitulo }}{% endif %}</p>
 
-            <div style="margin-bottom: 20px;">
-                <label style="display: block; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: #6b6b6b; margin-bottom: 8px;">Tu nombre *</label>
-                <input id="inputNombre" type="text" placeholder="Nombre completo"
-                    style="width: 100%; background: #050505; border: 1px solid #2a2a2a; border-radius: 10px; padding: 14px 16px; font-family: 'Raleway', sans-serif; font-size: 15px; color: #e8e8e8; outline: none; transition: border-color 0.2s; box-sizing: border-box;">
+            {% if paquetes %}
+            <div style="margin-bottom: 14px;">
+                <label style="display: block; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--accent); font-weight: 700; margin-bottom: 6px;">¿Cuál acceso / paquete deseas aprobar? *</label>
+                <select id="inputPaqueteId"
+                    style="width: 100%; background: #050505; border: 1px solid var(--accent); border-radius: 10px; padding: 12px 14px; font-family: 'Raleway', sans-serif; font-size: 14px; color: #e8e8e8; outline: none; box-sizing: border-box;">
+                    <option value="">— Selecciona el acceso a aprobar —</option>
+                    {% for pkg in paquetes %}
+                    <option value="{{ pkg.pk }}">{{ pkg.nombre }} — ${{ pkg.precio_regular|floatformat:0 }} {{ pkg.moneda }} ({{ pkg.dias_entrega }} días)</option>
+                    {% endfor %}
+                </select>
             </div>
-            <div style="margin-bottom: 28px;">
-                <label style="display: block; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: #6b6b6b; margin-bottom: 8px;">Tu email</label>
+            {% endif %}
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;">
+                <div>
+                    <label style="display: block; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: #6b6b6b; margin-bottom: 5px;">Nombre completo *</label>
+                    <input id="inputNombre" type="text" placeholder="Nombre de quien firma"
+                        style="width: 100%; background: #050505; border: 1px solid #2a2a2a; border-radius: 10px; padding: 11px 13px; font-family: 'Raleway', sans-serif; font-size: 14px; color: #e8e8e8; outline: none; transition: border-color 0.2s; box-sizing: border-box;">
+                </div>
+                <div>
+                    <label style="display: block; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: #6b6b6b; margin-bottom: 5px;">No. Identificación (CC / NIT) *</label>
+                    <input id="inputIdentificacion" type="text" placeholder="Ej: 1.037.654.321"
+                        style="width: 100%; background: #050505; border: 1px solid #2a2a2a; border-radius: 10px; padding: 11px 13px; font-family: 'Raleway', sans-serif; font-size: 14px; color: #e8e8e8; outline: none; transition: border-color 0.2s; box-sizing: border-box;">
+                </div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;">
+                <div>
+                    <label style="display: block; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: #6b6b6b; margin-bottom: 5px;">Cargo</label>
+                    <input id="inputCargo" type="text" placeholder="Ej: Gerente / Propietario"
+                        style="width: 100%; background: #050505; border: 1px solid #2a2a2a; border-radius: 10px; padding: 11px 13px; font-family: 'Raleway', sans-serif; font-size: 14px; color: #e8e8e8; outline: none; transition: border-color 0.2s; box-sizing: border-box;">
+                </div>
+                <div>
+                    <label style="display: block; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: #6b6b6b; margin-bottom: 5px;">Empresa</label>
+                    <input id="inputEmpresa" type="text" value="{{ propuesta.empresa_cliente|default:'' }}" placeholder="Nombre de la empresa"
+                        style="width: 100%; background: #050505; border: 1px solid #2a2a2a; border-radius: 10px; padding: 11px 13px; font-family: 'Raleway', sans-serif; font-size: 14px; color: #e8e8e8; outline: none; transition: border-color 0.2s; box-sizing: border-box;">
+                </div>
+            </div>
+            <div style="margin-bottom: 12px;">
+                <label style="display: block; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: #6b6b6b; margin-bottom: 5px;">Tu email</label>
                 <input id="inputEmail" type="email" placeholder="email@empresa.com"
-                    style="width: 100%; background: #050505; border: 1px solid #2a2a2a; border-radius: 10px; padding: 14px 16px; font-family: 'Raleway', sans-serif; font-size: 15px; color: #e8e8e8; outline: none; transition: border-color 0.2s; box-sizing: border-box;">
+                    style="width: 100%; background: #050505; border: 1px solid #2a2a2a; border-radius: 10px; padding: 11px 13px; font-family: 'Raleway', sans-serif; font-size: 14px; color: #e8e8e8; outline: none; transition: border-color 0.2s; box-sizing: border-box;">
+            </div>
+            <div style="margin-bottom: 14px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                    <label style="font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: #6b6b6b;">Tu firma (dibuja aquí)</label>
+                    <button type="button" id="btnLimpiarFirmaCliente" style="background: transparent; border: none; color: var(--accent); font-size: 12px; cursor: pointer;">Limpiar</button>
+                </div>
+                <canvas id="canvasFirmaCliente" width="440" height="100"
+                    style="width: 100%; height: 92px; background: #ffffff; border: 1px dashed #888; border-radius: 10px; cursor: crosshair; touch-action: none; display: block;"></canvas>
             </div>
             <div style="display: flex; align-items: flex-start; gap: 12px; margin-bottom: 32px;">
                 <input type="checkbox" id="inputCheck" style="width: 18px; height: 18px; margin-top: 2px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0;">
@@ -1119,6 +1351,54 @@
             style="position: absolute; top: 20px; right: 20px; background: transparent; border: none; color: #6b6b6b; cursor: pointer; padding: 4px;">
             <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
         </button>
+    </div>
+</div>
+
+<!-- MODAL CO-FIRMANTE (Agregar otra firma CNTXT o Cliente) -->
+<div id="modalCofirmarOverlay" class="no-print" style="position: fixed; inset: 0; z-index: 9100; display: none; align-items: center; justify-content: center; padding: 20px;">
+    <div id="modalCofirmarBg" style="position: absolute; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(8px);"></div>
+    <div style="position: relative; z-index: 1; background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 28px; width: 100%; max-width: 500px; max-height: 92vh; overflow-y: auto; color: var(--text);">
+        <h3 style="font-family: 'Raleway', sans-serif; font-size: 20px; font-weight: 800; margin-bottom: 6px;">Agregar Firma Adicional</h3>
+        <p style="color: var(--muted); font-size: 13px; margin-bottom: 16px;">Agrega la firma de un representante de CNTXT o un co-firmante del cliente.</p>
+        <div style="margin-bottom: 10px;">
+            <label style="display:block; font-size:11px; letter-spacing:1px; text-transform:uppercase; color:var(--muted); margin-bottom:5px;">Tipo de firmante</label>
+            <select id="coParte" style="width:100%; background:var(--dark); border:1px solid var(--border); border-radius:10px; padding:10px 12px; color:var(--text); font-size:14px;">
+                <option value="cntxt">Por CNTXT (Representante / Director)</option>
+                <option value="cliente">Por el Cliente (Co-firmante)</option>
+            </select>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;">
+            <div>
+                <label style="display:block; font-size:11px; letter-spacing:1px; text-transform:uppercase; color:var(--muted); margin-bottom:5px;">Nombre completo *</label>
+                <input id="coNombre" type="text" placeholder="Nombre de quien firma" style="width:100%; background:var(--dark); border:1px solid var(--border); border-radius:10px; padding:10px 12px; color:var(--text); font-size:14px;">
+            </div>
+            <div>
+                <label style="display:block; font-size:11px; letter-spacing:1px; text-transform:uppercase; color:var(--muted); margin-bottom:5px;">No. Identificación</label>
+                <input id="coIdNum" type="text" placeholder="CC / NIT" style="width:100%; background:var(--dark); border:1px solid var(--border); border-radius:10px; padding:10px 12px; color:var(--text); font-size:14px;">
+            </div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
+            <div>
+                <label style="display:block; font-size:11px; letter-spacing:1px; text-transform:uppercase; color:var(--muted); margin-bottom:5px;">Cargo</label>
+                <input id="coCargo" type="text" placeholder="Ej: Director / Socio" style="width:100%; background:var(--dark); border:1px solid var(--border); border-radius:10px; padding:10px 12px; color:var(--text); font-size:14px;">
+            </div>
+            <div>
+                <label style="display:block; font-size:11px; letter-spacing:1px; text-transform:uppercase; color:var(--muted); margin-bottom:5px;">Empresa</label>
+                <input id="coEmpresa" type="text" placeholder="CNTXT o Empresa" style="width:100%; background:var(--dark); border:1px solid var(--border); border-radius:10px; padding:10px 12px; color:var(--text); font-size:14px;">
+            </div>
+        </div>
+        <div style="margin-bottom: 14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+                <label style="font-size:11px; letter-spacing:1px; text-transform:uppercase; color:var(--muted);">Firma (dibuja aquí)</label>
+                <button type="button" id="btnLimpiarCoFirma" style="background:transparent; border:none; color:var(--accent); font-size:12px; cursor:pointer;">Limpiar</button>
+            </div>
+            <canvas id="canvasCoFirma" width="440" height="100" style="width:100%; height:94px; background:#ffffff; border:1px dashed #888; border-radius:10px; cursor:crosshair; touch-action:none; display:block;"></canvas>
+        </div>
+        <div id="coError" style="color:#f87171; font-size:13px; margin-bottom:10px; display:none;"></div>
+        <div style="display:flex; gap:10px;">
+            <button type="button" id="btnCancelarCo" style="flex:1; background:transparent; border:1px solid var(--border); color:var(--muted); padding:12px; border-radius:10px; cursor:pointer; font-weight:600;">Cancelar</button>
+            <button type="button" id="btnGuardarCo" style="flex:2; background:var(--accent); border:none; color:#050505; padding:12px; border-radius:10px; cursor:pointer; font-weight:700; text-transform:uppercase;">Guardar Firma</button>
+        </div>
     </div>
 </div>
 
@@ -1454,9 +1734,43 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnCancelar  = document.getElementById('btnCancelar');
     const btnCerrar    = document.getElementById('btnCerrarModal');
     const btnConfirmar = document.getElementById('btnConfirmar');
+    const inputPaquete = document.getElementById('inputPaqueteId');
     const inputNombre  = document.getElementById('inputNombre');
+    const inputIdNum   = document.getElementById('inputIdentificacion');
+    const inputCargo   = document.getElementById('inputCargo');
+    const inputEmpresa = document.getElementById('inputEmpresa');
     const inputEmail   = document.getElementById('inputEmail');
+    const canvasFirma  = document.getElementById('canvasFirmaCliente');
+    const btnLimpiar   = document.getElementById('btnLimpiarFirmaCliente');
     const inputCheck   = document.getElementById('inputCheck');
+    let firmaClienteDataUrl = '';
+
+    if (canvasFirma) {
+        const fctx = canvasFirma.getContext('2d');
+        fctx.strokeStyle = '#111111';
+        fctx.lineWidth = 2.2;
+        fctx.lineCap = 'round';
+        fctx.lineJoin = 'round';
+        let drawing = false;
+        const getPos = (e) => {
+            const r = canvasFirma.getBoundingClientRect();
+            const t = e.touches ? e.touches[0] : e;
+            return { x: (t.clientX - r.left) * (canvasFirma.width / r.width), y: (t.clientY - r.top) * (canvasFirma.height / r.height) };
+        };
+        const fStart = (e) => { e.preventDefault(); drawing = true; const p = getPos(e); fctx.beginPath(); fctx.moveTo(p.x, p.y); };
+        const fMove  = (e) => { if (!drawing) return; e.preventDefault(); const p = getPos(e); fctx.lineTo(p.x, p.y); fctx.stroke(); firmaClienteDataUrl = canvasFirma.toDataURL('image/png'); };
+        const fEnd   = () => { drawing = false; };
+        canvasFirma.addEventListener('mousedown', fStart);
+        canvasFirma.addEventListener('mousemove', fMove);
+        window.addEventListener('mouseup', fEnd);
+        canvasFirma.addEventListener('touchstart', fStart, { passive: false });
+        canvasFirma.addEventListener('touchmove', fMove, { passive: false });
+        window.addEventListener('touchend', fEnd);
+        btnLimpiar && btnLimpiar.addEventListener('click', () => {
+            fctx.clearRect(0, 0, canvasFirma.width, canvasFirma.height);
+            firmaClienteDataUrl = '';
+        });
+    }
     const modalError   = document.getElementById('modalError');
     const modalForm    = document.getElementById('modalForm');
     const modalSuccess = document.getElementById('modalSuccess');
@@ -1491,11 +1805,24 @@ document.addEventListener('DOMContentLoaded', () => {
 
     btnConfirmar && btnConfirmar.addEventListener('click', async () => {
         modalError.style.display = 'none';
+        const paqueteId = inputPaquete ? inputPaquete.value.trim() : '';
+        if (inputPaquete && !paqueteId) {
+            modalError.textContent = 'Por favor selecciona el acceso o paquete que deseas aprobar.';
+            modalError.style.display = 'block';
+            return;
+        }
         const nombre = inputNombre.value.trim();
         if (!nombre) {
-            modalError.textContent = 'Por favor ingresa tu nombre.';
+            modalError.textContent = 'Por favor ingresa tu nombre completo.';
             modalError.style.display = 'block';
             inputNombre.style.borderColor = '#f87171';
+            return;
+        }
+        const idNum = inputIdNum ? inputIdNum.value.trim() : '';
+        if (inputIdNum && !idNum) {
+            modalError.textContent = 'Por favor ingresa tu número de identificación (CC / NIT).';
+            modalError.style.display = 'block';
+            inputIdNum.style.borderColor = '#f87171';
             return;
         }
         if (!inputCheck.checked) {
@@ -1507,8 +1834,13 @@ document.addEventListener('DOMContentLoaded', () => {
         btnConfirmar.disabled = true;
 
         const form = new FormData();
+        form.append('paquete_id', paqueteId);
         form.append('nombre', nombre);
+        form.append('numero_identificacion', idNum);
+        form.append('cargo', inputCargo ? inputCargo.value.trim() : '');
+        form.append('empresa', inputEmpresa ? inputEmpresa.value.trim() : '');
         form.append('email', inputEmail.value.trim());
+        form.append('firma_imagen', firmaClienteDataUrl);
         form.append('csrfmiddlewaretoken', '{{ csrf_token }}');
 
         try {
@@ -1564,6 +1896,102 @@ function handleResize(e) {
 }
 mq.addEventListener('change', handleResize);
 handleResize(mq);
+
+// Tema Dark / Light + Impresión PDF
+function syncPublicThemeBtn() {
+    const isLight = document.body.getAttribute('data-theme') === 'light';
+    const btn = document.getElementById('btnPublicThemeToggle');
+    if (btn) btn.textContent = isLight ? '🌙 Oscuro' : '☀️ Claro';
+}
+function togglePublicTheme() {
+    const next = document.body.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    document.body.setAttribute('data-theme', next);
+    syncPublicThemeBtn();
+}
+function printPropuestaPdf() {
+    window.print();
+}
+syncPublicThemeBtn();
+
+// Modal Co-firmante en vista pública
+(function() {
+    const btnOpen = document.getElementById('btnAbrirCofirmar');
+    const overlay = document.getElementById('modalCofirmarOverlay');
+    const bg = document.getElementById('modalCofirmarBg');
+    const btnCancel = document.getElementById('btnCancelarCo');
+    const btnSave = document.getElementById('btnGuardarCo');
+    const canvas = document.getElementById('canvasCoFirma');
+    const btnClear = document.getElementById('btnLimpiarCoFirma');
+    const errBox = document.getElementById('coError');
+    if (!btnOpen || !overlay) return;
+
+    let coFirmaImg = '';
+    if (canvas) {
+        const ctx = canvas.getContext('2d');
+        ctx.strokeStyle = '#111111';
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        let drawing = false;
+        const pos = (e) => {
+            const r = canvas.getBoundingClientRect();
+            const t = e.touches ? e.touches[0] : e;
+            return { x: (t.clientX - r.left) * (canvas.width / r.width), y: (t.clientY - r.top) * (canvas.height / r.height) };
+        };
+        const s = (e) => { e.preventDefault(); drawing = true; const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); };
+        const m = (e) => { if (!drawing) return; e.preventDefault(); const p = pos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); coFirmaImg = canvas.toDataURL('image/png'); };
+        const u = () => { drawing = false; };
+        canvas.addEventListener('mousedown', s);
+        canvas.addEventListener('mousemove', m);
+        window.addEventListener('mouseup', u);
+        canvas.addEventListener('touchstart', s, { passive: false });
+        canvas.addEventListener('touchmove', m, { passive: false });
+        window.addEventListener('touchend', u);
+        btnClear && btnClear.addEventListener('click', () => { ctx.clearRect(0, 0, canvas.width, canvas.height); coFirmaImg = ''; });
+    }
+
+    btnOpen.addEventListener('click', () => { overlay.style.display = 'flex'; });
+    const close = () => { overlay.style.display = 'none'; };
+    btnCancel && btnCancel.addEventListener('click', close);
+    bg && bg.addEventListener('click', close);
+
+    btnSave && btnSave.addEventListener('click', async () => {
+        errBox.style.display = 'none';
+        const nombre = (document.getElementById('coNombre')?.value || '').trim();
+        if (!nombre) {
+            errBox.textContent = 'Ingresa el nombre de quien firma.';
+            errBox.style.display = 'block';
+            return;
+        }
+        btnSave.disabled = true;
+        btnSave.textContent = 'Guardando...';
+        const form = new FormData();
+        form.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+        form.append('parte', document.getElementById('coParte')?.value || 'cntxt');
+        form.append('nombre', nombre);
+        form.append('numero_identificacion', (document.getElementById('coIdNum')?.value || '').trim());
+        form.append('cargo', (document.getElementById('coCargo')?.value || '').trim());
+        form.append('empresa', (document.getElementById('coEmpresa')?.value || '').trim());
+        form.append('firma_imagen', coFirmaImg);
+        try {
+            const resp = await fetch("{% url 'propuestas:cofirmar_casa_diseno' slug=propuesta.slug %}", { method: 'POST', body: form });
+            const data = await resp.json();
+            if (data.ok) {
+                window.location.reload();
+            } else {
+                errBox.textContent = 'No se pudo guardar la firma.';
+                errBox.style.display = 'block';
+                btnSave.disabled = false;
+                btnSave.textContent = 'Guardar Firma';
+            }
+        } catch {
+            errBox.textContent = 'Error de conexión.';
+            errBox.style.display = 'block';
+            btnSave.disabled = false;
+            btnSave.textContent = 'Guardar Firma';
+        }
+    });
+})();
 </script>
 
 </body>
