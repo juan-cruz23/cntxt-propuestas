@@ -270,6 +270,7 @@ def admin_ia_print(request, pk):
             'solicitud': solicitud,
             'propuesta': propuesta,
             'paquetes': propuesta.paquetes_casa_diseno if propuesta else [],
+            'aceptacion': propuesta.aceptaciones.first() if propuesta else None,
             'public_url': f"{_base_url(request)}/p/{propuesta.slug}/" if propuesta else '',
             'tema_inicial': tema_inicial,
         },

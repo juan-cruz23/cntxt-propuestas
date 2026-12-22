@@ -35,6 +35,11 @@ class Propuesta(models.Model):
     ]
     tema_visual = models.CharField(max_length=10, choices=TEMA_CHOICES, default='dark')
 
+    # Firma del representante de CNTXT para exportación en PDF
+    firma_cntxt_nombre = models.CharField(max_length=200, blank=True, default='')
+    firma_cntxt_cargo = models.CharField(max_length=200, blank=True, default='')
+    firma_cntxt_imagen = models.TextField(blank=True, default='')
+
     # Tipos de propuesta: Casa de Diseño (formato actual) y/o Partners
     # (acompañamiento continuo). Una propuesta puede incluir uno o ambos.
     incluye_casa_diseno = models.BooleanField(default=True)
@@ -186,7 +191,9 @@ class Aceptacion(models.Model):
     propuesta = models.ForeignKey(Propuesta, on_delete=models.CASCADE, related_name='aceptaciones')
     tipo = models.CharField(max_length=20, choices=TIPO_CHOICES, default='casa_diseno')
     nombre = models.CharField(max_length=300)
+    cargo = models.CharField(max_length=200, blank=True, default='')
     email = models.EmailField(blank=True)
+    firma_imagen = models.TextField(blank=True, default='')
     fecha = models.DateTimeField(auto_now_add=True)
     ip = models.GenericIPAddressField(blank=True, null=True)
 

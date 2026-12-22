@@ -76,6 +76,11 @@ def _guardar_propuesta(request, propuesta=None):
         propuesta.color_acento = data.get('color_acento', '#C8A96E')
         tema = data.get('tema_visual', 'dark')
         propuesta.tema_visual = tema if tema in ('dark', 'light') else 'dark'
+        propuesta.firma_cntxt_nombre = data.get('firma_cntxt_nombre', '').strip()[:200]
+        propuesta.firma_cntxt_cargo = data.get('firma_cntxt_cargo', '').strip()[:200]
+        firma_img = data.get('firma_cntxt_imagen', '').strip()
+        if not firma_img or firma_img.startswith('data:image/'):
+            propuesta.firma_cntxt_imagen = firma_img
         propuesta.estado = data.get('estado', 'borrador')
         propuesta.incluye_casa_diseno = 'incluye_casa_diseno' in data
         propuesta.incluye_partners = 'incluye_partners' in data
@@ -244,6 +249,9 @@ def admin_duplicar(request, pk):
         nueva.consideraciones_texto = original.consideraciones_texto
         nueva.color_acento = original.color_acento
         nueva.tema_visual = original.tema_visual
+        nueva.firma_cntxt_nombre = original.firma_cntxt_nombre
+        nueva.firma_cntxt_cargo = original.firma_cntxt_cargo
+        nueva.firma_cntxt_imagen = original.firma_cntxt_imagen
         nueva.estado = 'borrador'
         nueva.incluye_casa_diseno = original.incluye_casa_diseno
         nueva.incluye_partners = original.incluye_partners
@@ -326,6 +334,7 @@ def admin_propuesta_print(request, pk):
     tema_q = request.GET.get('tema', '').strip().lower()
     tema_inicial = tema_q if tema_q in ('dark', 'light') else (propuesta.tema_visual or 'light')
     public_url = f"{request.scheme}://{request.get_host()}/p/{propuesta.slug}/"
+    aceptacion = propuesta.aceptaciones.first()
     return render(
         request,
         'admin_panel/ia_propuesta_print.html',
@@ -333,10 +342,64 @@ def admin_propuesta_print(request, pk):
             'solicitud': getattr(propuesta, 'solicitud_ia', None),
             'propuesta': propuesta,
             'paquetes': propuesta.paquetes_casa_diseno,
+            'aceptacion': aceptacion,
             'public_url': public_url,
             'tema_inicial': tema_inicial,
         },
     )
+
+
+@login_required
+@require_POST
+def admin_guardar_firmas(request, pk):
+    """Guarda firma de CNTXT y/o firma del cliente directamente desde la vista de impresión PDF."""
+    propuesta = get_object_or_404(Propuesta, pk=pk)
+    data = request.POST
+
+    if 'firma_cntxt_nombre' in data:
+        propuesta.firma_cntxt_nombre = data.get('firma_cntxt_nombre', '').strip()[:200]
+    if 'firma_cntxt_cargo' in data:
+        propuesta.firma_cntxt_cargo = data.get('firma_cntxt_cargo', '').strip()[:200]
+    if 'firma_cntxt_imagen' in data:
+        img = data.get('firma_cntxt_imagen', '').strip()
+        if not img or img.startswith('data:image/'):
+            propuesta.firma_cntxt_imagen = img
+    propuesta.save(update_fields=['firma_cntxt_nombre', 'firma_cntxt_cargo', 'firma_cntxt_imagen', 'updated_at'])
+
+    cli_nombre = data.get('firma_cliente_nombre', '').strip()
+    cli_cargo = data.get('firma_cliente_cargo', '').strip()[:200]
+    cli_email = data.get('firma_cliente_email', '').strip()
+    cli_img = data.get('firma_cliente_imagen', '').strip()
+    if cli_img and not cli_img.startswith('data:image/'):
+        cli_img = ''
+
+    if cli_nombre or cli_img:
+        tipo = 'casa_diseno' if propuesta.incluye_casa_diseno else 'partners'
+        aceptacion = propuesta.aceptaciones.filter(tipo=tipo).first()
+        if aceptacion:
+            if cli_nombre:
+                aceptacion.nombre = cli_nombre[:300]
+            aceptacion.cargo = cli_cargo
+            if cli_email:
+                aceptacion.email = cli_email
+            if 'firma_cliente_imagen' in data:
+                aceptacion.firma_imagen = cli_img
+            aceptacion.save()
+        else:
+            ip = request.META.get('HTTP_X_FORWARDED_FOR', request.META.get('REMOTE_ADDR'))
+            if ip and ',' in ip:
+                ip = ip.split(',')[0].strip()
+            Aceptacion.objects.create(
+                propuesta=propuesta,
+                tipo=tipo,
+                nombre=(cli_nombre or propuesta.dirigido_a)[:300],
+                cargo=cli_cargo,
+                email=cli_email,
+                firma_imagen=cli_img,
+                ip=ip,
+            )
+
+    return JsonResponse({'ok': True})
 
 
 def api_propuesta_json(request, pk):
@@ -442,11 +505,29 @@ def aceptar_propuesta(request, slug, tipo):
     if propuesta.aceptaciones.filter(tipo=tipo).exists():
         return JsonResponse({'ok': False, 'error': 'ya_aceptada'}, status=400)
     nombre = request.POST.get('nombre', '').strip()
+    cargo = request.POST.get('cargo', '').strip()[:200]
     email = request.POST.get('email', '').strip()
+    firma_imagen = request.POST.get('firma_imagen', '').strip()
+    if firma_imagen and not firma_imagen.startswith('data:image/'):
+        firma_imagen = ''
     if not nombre:
         return JsonResponse({'ok': False, 'error': 'nombre_requerido'}, status=400)
     ip = request.META.get('HTTP_X_FORWARDED_FOR', request.META.get('REMOTE_ADDR'))
     if ip and ',' in ip:
         ip = ip.split(',')[0].strip()
-    aceptacion = Aceptacion.objects.create(propuesta=propuesta, tipo=tipo, nombre=nombre, email=email, ip=ip)
-    return JsonResponse({'ok': True, 'nombre': nombre, 'fecha': aceptacion.fecha.strftime('%d de %B de %Y, %H:%M')})
+    aceptacion = Aceptacion.objects.create(
+        propuesta=propuesta,
+        tipo=tipo,
+        nombre=nombre,
+        cargo=cargo,
+        email=email,
+        firma_imagen=firma_imagen,
+        ip=ip,
+    )
+    return JsonResponse({
+        'ok': True,
+        'nombre': nombre,
+        'cargo': cargo,
+        'firma_imagen': firma_imagen,
+        'fecha': aceptacion.fecha.strftime('%d de %B de %Y, %H:%M'),
+    })

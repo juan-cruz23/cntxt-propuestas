@@ -555,6 +555,49 @@
             </div>
         </section>
 
+        <!-- FIRMA DEL REPRESENTANTE CNTXT (para PDF) -->
+        <section class="bg-cntxt-card border border-cntxt-border rounded-xl p-6">
+            <h2 class="text-lg font-semibold text-cntxt-gold mb-2">G. Firma de CNTXT (para exportación PDF)</h2>
+            <p class="text-xs text-cntxt-muted mb-5">Opcional. Esta firma aparecerá automáticamente en el bloque de firmas cuando imprimas o exportes la propuesta en PDF.</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm text-cntxt-muted mb-2">Nombre de quien firma (CNTXT)</label>
+                        <input type="text" name="firma_cntxt_nombre"
+                            value="{{ propuesta.firma_cntxt_nombre|default:'' }}"
+                            placeholder="Ej: Simón Restrepo"
+                            class="w-full bg-cntxt-dark border border-cntxt-border rounded-lg px-4 py-3 text-cntxt-text focus:border-cntxt-gold focus:outline-none transition">
+                    </div>
+                    <div>
+                        <label class="block text-sm text-cntxt-muted mb-2">Cargo</label>
+                        <input type="text" name="firma_cntxt_cargo"
+                            value="{{ propuesta.firma_cntxt_cargo|default:'' }}"
+                            placeholder="Ej: Director · CNTXT"
+                            class="w-full bg-cntxt-dark border border-cntxt-border rounded-lg px-4 py-3 text-cntxt-text focus:border-cntxt-gold focus:outline-none transition">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm text-cntxt-muted mb-2">Firma (dibujar o subir imagen PNG/JPG)</label>
+                    <input type="hidden" name="firma_cntxt_imagen" id="inputFirmaCntxtImg" value="{{ propuesta.firma_cntxt_imagen|default:'' }}">
+                    <canvas id="formCanvasFirmaCntxt" width="420" height="120"
+                        class="w-full h-28 bg-white rounded-lg border border-cntxt-border cursor-crosshair touch-none"></canvas>
+                    <div class="flex flex-wrap items-center gap-3 mt-2">
+                        <button type="button" onclick="clearFormFirmaCntxt()"
+                            class="text-xs px-3 py-1.5 rounded-lg border border-cntxt-border text-cntxt-muted hover:text-white hover:border-cntxt-gold transition">
+                            Limpiar firma
+                        </button>
+                        <label class="text-xs px-3 py-1.5 rounded-lg border border-cntxt-border text-cntxt-gold hover:border-cntxt-gold cursor-pointer transition">
+                            📁 Subir imagen
+                            <input type="file" accept="image/*" class="hidden" onchange="uploadFormFirmaCntxt(event)">
+                        </label>
+                        <span id="formFirmaPreviewBadge" class="text-xs text-emerald-400 {% if not propuesta.firma_cntxt_imagen %}hidden{% endif %}">
+                            ✓ Firma cargada
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <div class="flex justify-end">
             <button type="submit"
                 class="bg-cntxt-gold text-cntxt-dark font-semibold px-8 py-3 rounded-lg hover:bg-cntxt-gold/90 transition">
@@ -563,6 +606,66 @@
         </div>
     </form>
 </div>
+<script>
+(function() {
+    const canvas = document.getElementById('formCanvasFirmaCntxt');
+    const hidden = document.getElementById('inputFirmaCntxtImg');
+    const badge = document.getElementById('formFirmaPreviewBadge');
+    if (!canvas || !hidden) return;
+    const ctx = canvas.getContext('2d');
+    ctx.strokeStyle = '#111111';
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    if (hidden.value) {
+        const img = new Image();
+        img.onload = () => ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        img.src = hidden.value;
+    }
+
+    let drawing = false;
+    function pos(e) {
+        const r = canvas.getBoundingClientRect();
+        const t = e.touches ? e.touches[0] : e;
+        return { x: (t.clientX - r.left) * (canvas.width / r.width), y: (t.clientY - r.top) * (canvas.height / r.height) };
+    }
+    function start(e) { e.preventDefault(); drawing = true; const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); }
+    function move(e) {
+        if (!drawing) return;
+        e.preventDefault();
+        const p = pos(e); ctx.lineTo(p.x, p.y); ctx.stroke();
+        hidden.value = canvas.toDataURL('image/png');
+        if (badge) badge.classList.remove('hidden');
+    }
+    function end() { drawing = false; }
+    canvas.addEventListener('mousedown', start);
+    canvas.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', end);
+    canvas.addEventListener('touchstart', start, { passive: false });
+    canvas.addEventListener('touchmove', move, { passive: false });
+    window.addEventListener('touchend', end);
+
+    window.clearFormFirmaCntxt = function() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        hidden.value = '';
+        if (badge) badge.classList.add('hidden');
+    };
+    window.uploadFormFirmaCntxt = function(ev) {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+            hidden.value = reader.result;
+            const img = new Image();
+            img.onload = () => { ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(img, 0, 0, canvas.width, canvas.height); };
+            img.src = reader.result;
+            if (badge) badge.classList.remove('hidden');
+        };
+        reader.readAsDataURL(file);
+    };
+})();
+</script>
 
 <script>
 function proposalForm() {

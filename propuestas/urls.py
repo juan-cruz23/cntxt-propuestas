@@ -28,6 +28,7 @@ urlpatterns = [
     path('admin-panel/toggle/<uuid:pk>/', views.admin_toggle_estado, name='admin_toggle'),
     path('admin-panel/toggle-tema/<uuid:pk>/', views.admin_toggle_tema, name='admin_toggle_tema'),
     path('admin-panel/imprimir/<uuid:pk>/', views.admin_propuesta_print, name='admin_propuesta_print'),
+    path('admin-panel/firmas/<uuid:pk>/', views.admin_guardar_firmas, name='admin_guardar_firmas'),
     path('admin-panel/archivar/<uuid:pk>/', views.admin_archivar, name='admin_archivar'),
     path('admin-panel/api/propuesta/<uuid:pk>/', views.api_propuesta_json, name='api_propuesta'),
     path('p/<slug:slug>/', views.propuesta_publica, name='propuesta_publica'),

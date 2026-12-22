@@ -57,6 +57,82 @@
         .theme-btn { background: var(--surface); color: var(--heading); border: 1px solid var(--border); padding: 10px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 13px; }
         .theme-btn:hover { border-color: var(--accent); }
         .footer-note { margin-top: 32px; border-top: 1px solid var(--border-soft); padding-top: 12px; }
+
+        /* BLOQUE FORMAL DE FIRMAS EN DOCUMENTO / PDF */
+        .signatures-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-top: 18px;
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
+        .sig-box {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 18px 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 170px;
+        }
+        .sig-img-wrap {
+            height: 76px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            margin: 10px 0 6px;
+        }
+        .sig-img-wrap img {
+            max-height: 72px;
+            max-width: 100%;
+            object-fit: contain;
+        }
+        body:not([data-theme="light"]) .sig-img-wrap img.invert-on-dark {
+            filter: invert(1) brightness(1.8);
+        }
+        .sig-line {
+            border-top: 1px solid var(--border);
+            padding-top: 8px;
+            margin-top: 4px;
+        }
+        .sig-name { font-weight: 700; color: var(--heading); font-size: 14px; }
+        .sig-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+        /* PANEL INTERACTIVO PARA FIRMAR ANTES DE EXPORTAR PDF (.no-print) */
+        .sig-editor {
+            display: none;
+            background: var(--surface);
+            border: 1px solid var(--accent);
+            border-radius: 12px;
+            padding: 18px;
+            margin-bottom: 22px;
+        }
+        .sig-editor.open { display: block; }
+        .sig-editor-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+        }
+        @media (max-width: 720px) {
+            .signatures-grid, .sig-editor-grid { grid-template-columns: 1fr; }
+        }
+        .sig-field label { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 4px; margin-top: 8px; }
+        .sig-field input[type="text"], .sig-field input[type="email"] {
+            width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border);
+            background: var(--bg); color: var(--heading); font-size: 13px;
+        }
+        .sig-canvas {
+            width: 100%; height: 110px; background: #ffffff; border: 1px dashed #b8b0a0;
+            border-radius: 8px; cursor: crosshair; touch-action: none; display: block; margin-top: 6px;
+        }
+        .sig-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; align-items: center; }
+        .sig-mini-btn {
+            background: transparent; border: 1px solid var(--border); color: var(--heading);
+            padding: 5px 10px; border-radius: 6px; font-size: 12px; cursor: pointer;
+        }
+        .sig-mini-btn:hover { border-color: var(--accent); }
         @media print {
             .no-print { display: none !important; }
             body { padding: 0; }
@@ -67,7 +143,59 @@
     <div class="no-print toolbar">
         <button class="print-btn" onclick="window.print()">🖨️ Guardar como PDF / Imprimir</button>
         <button type="button" class="theme-btn" id="btnToggleTheme" onclick="togglePrintTheme()"></button>
+        {% if propuesta %}
+        <button type="button" class="theme-btn" onclick="toggleSigEditor()">✍️ Agregar / Editar Firmas</button>
+        {% endif %}
     </div>
+
+    {% if propuesta %}
+    <div class="no-print sig-editor" id="sigEditorPanel">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <strong style="color:var(--accent); font-size:14px;">✍️ Firmas para el documento PDF (CNTXT + Cliente)</strong>
+            <span id="sigSaveStatus" style="font-size:12px; color:var(--muted);"></span>
+        </div>
+        <div class="sig-editor-grid">
+            <!-- Columna CNTXT -->
+            <div class="sig-field">
+                <div class="tag">1. Firma CNTXT (Tu firma)</div>
+                <label>Nombre de quien firma</label>
+                <input type="text" id="editCntxtNombre" value="{{ propuesta.firma_cntxt_nombre|default:propuesta.de }}">
+                <label>Cargo</label>
+                <input type="text" id="editCntxtCargo" value="{{ propuesta.firma_cntxt_cargo|default:'Director · CNTXT' }}" placeholder="Ej: Director Comercial · CNTXT">
+                <label>Dibuja tu firma o sube imagen PNG/JPG</label>
+                <canvas id="canvasCntxt" class="sig-canvas" width="380" height="110"></canvas>
+                <div class="sig-actions">
+                    <button type="button" class="sig-mini-btn" onclick="clearPad('cntxt')">Limpiar</button>
+                    <label class="sig-mini-btn" style="margin:0; text-transform:none; letter-spacing:0;">
+                        📁 Subir imagen
+                        <input type="file" accept="image/*" style="display:none;" onchange="uploadSigFile(event, 'cntxt')">
+                    </label>
+                </div>
+            </div>
+            <!-- Columna Cliente -->
+            <div class="sig-field">
+                <div class="tag">2. Firma del Cliente (Opcional presencial)</div>
+                <label>Nombre del cliente</label>
+                <input type="text" id="editClienteNombre" value="{% if aceptacion %}{{ aceptacion.nombre }}{% else %}{{ propuesta.dirigido_a }}{% endif %}">
+                <label>Cargo / Empresa</label>
+                <input type="text" id="editClienteCargo" value="{% if aceptacion and aceptacion.cargo %}{{ aceptacion.cargo }}{% else %}{{ propuesta.empresa_cliente }}{% endif %}" placeholder="Ej: Gerente General">
+                <label>Dibuja la firma del cliente o sube imagen</label>
+                <canvas id="canvasCliente" class="sig-canvas" width="380" height="110"></canvas>
+                <div class="sig-actions">
+                    <button type="button" class="sig-mini-btn" onclick="clearPad('cliente')">Limpiar</button>
+                    <label class="sig-mini-btn" style="margin:0; text-transform:none; letter-spacing:0;">
+                        📁 Subir imagen
+                        <input type="file" accept="image/*" style="display:none;" onchange="uploadSigFile(event, 'cliente')">
+                    </label>
+                </div>
+            </div>
+        </div>
+        <div style="display:flex; gap:10px; margin-top:16px;">
+            <button type="button" class="print-btn" onclick="saveFirmasToServer()">💾 Guardar Firmas y Actualizar PDF</button>
+            <button type="button" class="theme-btn" onclick="toggleSigEditor()">Cerrar panel</button>
+        </div>
+    </div>
+    {% endif %}
 
     <div class="header">
         <div class="tag">PROPUESTA COMERCIAL · CNTXT · #{{ propuesta.numero }}</div>
@@ -127,6 +255,45 @@
     </table>
     {% endif %}
 
+    <h2>E. Aceptación y Firmas</h2>
+    <p class="meta" style="margin-top:0;">
+        La firma del presente documento confirma el acuerdo sobre el alcance seleccionado, las condiciones y la forma de pago descritas en esta propuesta.
+    </p>
+    <div class="signatures-grid">
+        <div class="sig-box">
+            <div class="tag">Por CNTXT</div>
+            <div class="sig-img-wrap" id="previewSigCntxt">
+                {% if propuesta.firma_cntxt_imagen %}
+                <img src="{{ propuesta.firma_cntxt_imagen }}" alt="Firma CNTXT" class="invert-on-dark">
+                {% endif %}
+            </div>
+            <div class="sig-line">
+                <div class="sig-name" id="previewCntxtNombre">{{ propuesta.firma_cntxt_nombre|default:propuesta.de }}</div>
+                <div class="sig-sub" id="previewCntxtCargo">{{ propuesta.firma_cntxt_cargo|default:'CNTXT · Contexto Arquitectura' }}</div>
+                <div class="sig-sub">Fecha: {{ propuesta.fecha_presentacion }}</div>
+            </div>
+        </div>
+        <div class="sig-box">
+            <div class="tag">Por el Cliente · Aceptación</div>
+            <div class="sig-img-wrap" id="previewSigCliente">
+                {% if aceptacion and aceptacion.firma_imagen %}
+                <img src="{{ aceptacion.firma_imagen }}" alt="Firma Cliente" class="invert-on-dark">
+                {% endif %}
+            </div>
+            <div class="sig-line">
+                <div class="sig-name" id="previewClienteNombre">{% if aceptacion %}{{ aceptacion.nombre }}{% else %}{{ propuesta.dirigido_a }}{% endif %}</div>
+                <div class="sig-sub" id="previewClienteCargo">{% if aceptacion and aceptacion.cargo %}{{ aceptacion.cargo }}{% elif propuesta.empresa_cliente %}{{ propuesta.empresa_cliente }}{% else %}Cliente{% endif %}</div>
+                <div class="sig-sub" id="previewClienteFecha">
+                    {% if aceptacion %}
+                    Firmado digitalmente: {{ aceptacion.fecha|date:"d/m/Y H:i" }}{% if aceptacion.ip %} · IP {{ aceptacion.ip }}{% endif %}
+                    {% else %}
+                    Fecha: ____ / ____ / ________
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div class="meta footer-note">
         CNTXT · Casa de Diseño en Medellín — Colombia · Versión web interactiva: {{ public_url }}
     </div>
@@ -143,6 +310,134 @@
         syncPrintThemeBtn();
     }
     syncPrintThemeBtn();
+
+    function toggleSigEditor() {
+        const panel = document.getElementById('sigEditorPanel');
+        if (panel) panel.classList.toggle('open');
+    }
+
+    const sigState = {
+        cntxt: "{{ propuesta.firma_cntxt_imagen|default:''|escapejs }}",
+        cliente: "{% if aceptacion %}{{ aceptacion.firma_imagen|default:''|escapejs }}{% endif %}",
+        cntxtDirty: false,
+        clienteDirty: false,
+    };
+
+    function initSigPad(canvasId, key) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        ctx.strokeStyle = '#111111';
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        let drawing = false;
+
+        function getPos(e) {
+            const rect = canvas.getBoundingClientRect();
+            const touch = e.touches ? e.touches[0] : e;
+            return {
+                x: (touch.clientX - rect.left) * (canvas.width / rect.width),
+                y: (touch.clientY - rect.top) * (canvas.height / rect.height),
+            };
+        }
+        function start(e) {
+            e.preventDefault();
+            drawing = true;
+            const p = getPos(e);
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+        }
+        function move(e) {
+            if (!drawing) return;
+            e.preventDefault();
+            const p = getPos(e);
+            ctx.lineTo(p.x, p.y);
+            ctx.stroke();
+            sigState[key] = canvas.toDataURL('image/png');
+            sigState[key + 'Dirty'] = true;
+            updatePreview(key);
+        }
+        function end() { drawing = false; }
+
+        canvas.addEventListener('mousedown', start);
+        canvas.addEventListener('mousemove', move);
+        window.addEventListener('mouseup', end);
+        canvas.addEventListener('touchstart', start, { passive: false });
+        canvas.addEventListener('touchmove', move, { passive: false });
+        window.addEventListener('touchend', end);
+    }
+
+    function clearPad(key) {
+        const canvas = document.getElementById(key === 'cntxt' ? 'canvasCntxt' : 'canvasCliente');
+        if (canvas) canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+        sigState[key] = '';
+        sigState[key + 'Dirty'] = true;
+        updatePreview(key);
+    }
+
+    function uploadSigFile(ev, key) {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+            sigState[key] = reader.result;
+            sigState[key + 'Dirty'] = true;
+            updatePreview(key);
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function updatePreview(key) {
+        const wrap = document.getElementById(key === 'cntxt' ? 'previewSigCntxt' : 'previewSigCliente');
+        if (!wrap) return;
+        wrap.innerHTML = sigState[key]
+            ? `<img src="${sigState[key]}" alt="Firma" class="invert-on-dark">`
+            : '';
+    }
+
+    async function saveFirmasToServer() {
+        const status = document.getElementById('sigSaveStatus');
+        const cNom = (document.getElementById('editCntxtNombre')?.value || '').trim();
+        const cCar = (document.getElementById('editCntxtCargo')?.value || '').trim();
+        const clNom = (document.getElementById('editClienteNombre')?.value || '').trim();
+        const clCar = (document.getElementById('editClienteCargo')?.value || '').trim();
+
+        document.getElementById('previewCntxtNombre').textContent = cNom || '{{ propuesta.de|escapejs }}';
+        document.getElementById('previewCntxtCargo').textContent = cCar || 'CNTXT · Contexto Arquitectura';
+        if (clNom) document.getElementById('previewClienteNombre').textContent = clNom;
+        if (clCar) document.getElementById('previewClienteCargo').textContent = clCar;
+
+        const form = new FormData();
+        form.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+        form.append('firma_cntxt_nombre', cNom);
+        form.append('firma_cntxt_cargo', cCar);
+        form.append('firma_cntxt_imagen', sigState.cntxt);
+        if (sigState.clienteDirty || sigState.cliente) {
+            form.append('firma_cliente_nombre', clNom);
+            form.append('firma_cliente_cargo', clCar);
+            form.append('firma_cliente_imagen', sigState.cliente);
+        }
+
+        if (status) status.textContent = 'Guardando firmas...';
+        try {
+            const resp = await fetch("{% url 'propuestas:admin_guardar_firmas' pk=propuesta.pk %}", {
+                method: 'POST',
+                body: form,
+            });
+            const data = await resp.json();
+            if (data.ok) {
+                if (status) status.textContent = '✅ Firmas guardadas. Ya puedes exportar el PDF.';
+            } else {
+                if (status) status.textContent = '⚠️ No se pudieron guardar las firmas.';
+            }
+        } catch (err) {
+            if (status) status.textContent = '❌ Error de conexión guardando firmas.';
+        }
+    }
+
+    initSigPad('canvasCntxt', 'cntxt');
+    initSigPad('canvasCliente', 'cliente');
     </script>
 </body>
 </html>

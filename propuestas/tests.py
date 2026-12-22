@@ -238,3 +238,50 @@ class AIProposalEngineTests(TestCase):
         print_resp = self.client.get(reverse('propuestas:admin_propuesta_print', args=[prop.pk]))
         self.assertEqual(print_resp.status_code, 200)
         self.assertContains(print_resp, 'data-theme="dark"')
+
+    def test_dinamica_firmas_cntxt_y_cliente_en_pdf(self):
+        from datetime import date
+        prop = Propuesta.objects.create(
+            nombre_proyecto='Torre Norte',
+            dirigido_a='Laura Méndez',
+            empresa_cliente='Inversiones Norte S.A.S.',
+            fecha_presentacion=date.today(),
+            objetivo_texto='<p>Objetivo prueba firmas</p>',
+            estado='publicada',
+            incluye_casa_diseno=True,
+        )
+        fake_png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+
+        # 1. Guardar firma de CNTXT desde el panel de impresión
+        save_resp = self.client.post(
+            reverse('propuestas:admin_guardar_firmas', args=[prop.pk]),
+            data={
+                'firma_cntxt_nombre': 'Simón Restrepo',
+                'firma_cntxt_cargo': 'Director · CNTXT',
+                'firma_cntxt_imagen': fake_png,
+            },
+        )
+        self.assertEqual(save_resp.status_code, 200)
+        self.assertEqual(save_resp.json(), {'ok': True})
+
+        # 2. Cliente acepta y firma desde la vista pública
+        accept_resp = self.client.post(
+            reverse('propuestas:aceptar_casa_diseno', args=[prop.slug]),
+            data={
+                'nombre': 'Laura Méndez',
+                'cargo': 'Gerente General',
+                'email': 'laura@norte.co',
+                'firma_imagen': fake_png,
+            },
+        )
+        self.assertEqual(accept_resp.status_code, 200)
+        self.assertTrue(accept_resp.json()['ok'])
+
+        # 3. Verificar que ambas firmas se muestran en la vista imprimible PDF
+        pdf_resp = self.client.get(reverse('propuestas:admin_propuesta_print', args=[prop.pk]))
+        self.assertEqual(pdf_resp.status_code, 200)
+        self.assertContains(pdf_resp, 'Simón Restrepo')
+        self.assertContains(pdf_resp, 'Director · CNTXT')
+        self.assertContains(pdf_resp, 'Laura Méndez')
+        self.assertContains(pdf_resp, 'Gerente General')
+        self.assertContains(pdf_resp, fake_png)
