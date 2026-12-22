@@ -228,3 +228,13 @@ class AIProposalEngineTests(TestCase):
         resp_dark = self.client.get(reverse('propuestas:propuesta_casa_diseno', args=[prop.slug]) + '?tema=dark')
         self.assertEqual(resp_dark.status_code, 200)
         self.assertContains(resp_dark, 'data-theme="dark"')
+
+        # Toggle de tema desde el dashboard y vista de impresión directa
+        toggle_resp = self.client.post(reverse('propuestas:admin_toggle_tema', args=[prop.pk]))
+        self.assertEqual(toggle_resp.status_code, 302)
+        prop.refresh_from_db()
+        self.assertEqual(prop.tema_visual, 'dark')
+
+        print_resp = self.client.get(reverse('propuestas:admin_propuesta_print', args=[prop.pk]))
+        self.assertEqual(print_resp.status_code, 200)
+        self.assertContains(print_resp, 'data-theme="dark"')

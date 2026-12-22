@@ -311,6 +311,34 @@ def admin_archivar(request, pk):
     return redirect(request.META.get('HTTP_REFERER', 'propuestas:admin_dashboard'))
 
 
+@login_required
+@require_POST
+def admin_toggle_tema(request, pk):
+    propuesta = get_object_or_404(Propuesta, pk=pk)
+    propuesta.tema_visual = 'light' if propuesta.tema_visual == 'dark' else 'dark'
+    propuesta.save(update_fields=['tema_visual', 'updated_at'])
+    return redirect(request.META.get('HTTP_REFERER', 'propuestas:admin_dashboard'))
+
+
+@login_required
+def admin_propuesta_print(request, pk):
+    propuesta = get_object_or_404(Propuesta, pk=pk)
+    tema_q = request.GET.get('tema', '').strip().lower()
+    tema_inicial = tema_q if tema_q in ('dark', 'light') else (propuesta.tema_visual or 'light')
+    public_url = f"{request.scheme}://{request.get_host()}/p/{propuesta.slug}/"
+    return render(
+        request,
+        'admin_panel/ia_propuesta_print.html',
+        {
+            'solicitud': getattr(propuesta, 'solicitud_ia', None),
+            'propuesta': propuesta,
+            'paquetes': propuesta.paquetes_casa_diseno,
+            'public_url': public_url,
+            'tema_inicial': tema_inicial,
+        },
+    )
+
+
 def api_propuesta_json(request, pk):
     propuesta = get_object_or_404(Propuesta, pk=pk)
     data = {
